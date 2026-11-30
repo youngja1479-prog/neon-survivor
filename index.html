@@ -208,6 +208,7 @@ h1{font-size:clamp(34px,6.4vw,62px);font-weight:900;letter-spacing:-.01em;line-h
     <br><b>v135</b> · 벽 근처에서 적이 플레이어 위에 겹쳐 나오던 스폰 버그 수정
     <br><b>v136</b> · 레이드 전 모드에서 적이 한 마리도 나오지 않던 긴급 버그 수정
     <br><b>v150</b> · 레이드 「제작자의 선물」: 모든 무기(지뢰 포함)·패시브를 처음부터 장착하되 각각 Lv1로 시작 (캐릭터 레벨은 1 유지, 솔로 힐링은 기존 만렙 시작)
+    <br><b>v151</b> · 화면 밖 보스 방향 화살표 표시 (모든 보스전 공통 · 거리 m 표시) · 코어 방어전 리밸런싱은 「네온 서바이벌」 쪽
     <br><b>v149</b> · 레이드 「제작자의 선물」: 모든 무기(지뢰 포함)·패시브 Lv5로 시작 (캐릭터 레벨은 1 유지, 솔로 힐링은 기존 만렙 시작)
     <br><b>v147</b> · 타워디펜스 「타워 체력바」가 왼쪽 무기 아이콘을 덮던 문제 수정 (아이콘 바로 아래로 이동)
     <br><b>v146</b> · 타워디펜스에서 타워가 화면 밖에 있으면 화면 가장자리에 타워 방향 화살표 표시 (공격받으면 빨갛게 깜빡임)
@@ -645,6 +646,35 @@ function drawTower(){if(!isTower()||!G.tower)return;const T=G.tower,fl=T.flash>0
   const bw=T.r*2.3,bh=11;ctx.fillStyle='#000a';ctx.fillRect(T.x-bw/2,T.y-T.r-24,bw,bh);
   ctx.fillStyle=ok?(low?'#ff4d6d':sk.col):'#555';ctx.fillRect(T.x-bw/2,T.y-T.r-24,bw*Math.max(0,T.hp/T.maxHp),bh);
   ctx.strokeStyle='#fff6';ctx.lineWidth=1.2;ctx.strokeRect(T.x-bw/2,T.y-T.r-24,bw,bh)}
+// v151 화면 밖 보스 방향 화살표 — 모든 보스전(일반·하드·크레이지·힐링·레이드·스토리·제작자의 선물)
+function bossArrowTarget(){
+  const R=window.__raid&&window.__raid.R;
+  if(R&&R.boss&&!R.boss.dead&&(R.boss.hp===undefined||R.boss.hp>0))return R.boss;
+  if(G&&G.boss&&!G.boss.dead&&(G.boss.hp===undefined||G.boss.hp>0))return G.boss;
+  return null}
+function drawBossArrow(){
+  if(state!=='play'&&state!=='raid')return;
+  const b=bossArrowTarget();if(!b)return;
+  const tx=W/2+(b.x-camX)*VS,ty=H/2+(b.y-camY)*VS,pad=Math.max(26,(b.r||40)*VS*0.8);
+  if(tx>=-pad&&tx<=W+pad&&ty>=-pad&&ty<=H+pad)return; // 화면 안에 보이면 표시 안 함
+  const dx=tx-W/2,dy=ty-H/2,l0=Math.hypot(dx,dy)||1,ux=dx/l0,uy=dy/l0;
+  const iL=38,iR=W-38,iT=Math.max(96,(window.__slotB||0)+44),iB=H-52;
+  let k=1e9;if(ux>0)k=Math.min(k,(iR-W/2)/ux);if(ux<0)k=Math.min(k,(iL-W/2)/ux);if(uy>0)k=Math.min(k,(iB-H/2)/uy);if(uy<0)k=Math.min(k,(iT-H/2)/uy);
+  const ax=W/2+ux*k,ay=H/2+uy*k,pu=0.5+0.5*Math.sin((G&&G.t||0)*4.4),col='#ff2e63';
+  const pp=P||{x:0,y:0},dist=Math.max(1,Math.round(Math.hypot(b.x-pp.x,b.y-pp.y)/10));
+  ctx.save();ctx.translate(ax,ay);ctx.globalAlpha=0.94;
+  ctx.fillStyle='rgba(14,2,10,.80)';ctx.beginPath();ctx.arc(0,0,20,0,TAU);ctx.fill();
+  ctx.strokeStyle=`rgba(255,60,100,${(0.55+0.4*pu).toFixed(3)})`;ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(0,0,20,0,TAU);ctx.stroke();
+  ctx.fillStyle=col;ctx.beginPath(); // 보스 표식(가시 왕관)
+  for(let i=0;i<8;i++){const a=i/8*TAU-Math.PI/2,rr=i%2?7:12.5;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-3.4,-1.5,2.1,0,TAU);ctx.arc(3.4,-1.5,2.1,0,TAU);ctx.fill();
+  ctx.fillStyle=col;ctx.save();ctx.rotate(Math.atan2(uy,ux)); // 바깥 방향 화살촉
+  ctx.beginPath();ctx.moveTo(32,0);ctx.lineTo(23.5,-7);ctx.lineTo(23.5,7);ctx.closePath();ctx.fill();ctx.restore();
+  ctx.font=fnt(900,11);ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#ffd0da';ctx.fillText('보스 '+dist+'m',0,ay>H-90?-31:31);
+  ctx.restore();ctx.textBaseline='alphabetic';
+}
 function drawTowerHUD(){if(!isTower()||!G.tower)return;const T=G.tower;
   const hx=12,hy=Math.max(60,(window.__slotB||78)+10),hw=Math.min(260,W*0.42),hh=16; // v147 무기/패시브 아이콘과 안 겹치게
   ctx.fillStyle='#000a';roundRect(hx,hy,hw,hh,8);ctx.fill();
@@ -1417,7 +1447,7 @@ function render(){
   // 화면 효과
   if(hurtFlash>0){const gr=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.7);gr.addColorStop(0,'rgba(255,0,40,0)');gr.addColorStop(1,`rgba(255,0,40,${hurtFlash*0.9})`);ctx.fillStyle=gr;ctx.fillRect(0,0,W,H)}
   if(P.hp/P.maxHp<0.3&&state==='play'){const a=0.18+Math.sin(G.t*6)*0.1;const gr=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);gr.addColorStop(0,'rgba(255,0,40,0)');gr.addColorStop(1,`rgba(255,0,40,${a})`);ctx.fillStyle=gr;ctx.fillRect(0,0,W,H)}
-  drawHUD();drawTowerHUD();drawTip();
+  drawHUD();drawTowerHUD();drawBossArrow();drawTip();
   if(joy&&(state==='play'||state==='raid')){ctx.globalAlpha=0.5;ctx.strokeStyle='#8fa0ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(joy.ox,joy.oy,55,0,TAU);ctx.stroke();
     const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.hypot(dx,dy),k=l>55?55/l:1;ctx.fillStyle='#4df3ff';ctx.beginPath();ctx.arc(joy.ox+dx*k,joy.oy+dy*k,24,0,TAU);ctx.fill();ctx.globalAlpha=1}
 }
