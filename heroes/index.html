@@ -671,7 +671,7 @@ const isCrazy=()=>gameMode==='crazy';const giftR=()=>{const r=window.__raid&&win
 const rCz=()=>{const r=window.__raid&&window.__raid.R;return !!(state==='raid'&&r&&r.crazy)}; // v107 레이드 크레이지(스토리 흐름 + 강화)
 // ================== v6 신규 모드: ⏱ 타임어택 · 🏰 코어 방어전 ==================
 const HM={ta:{name:'타임어택',col:'#ff8c3a'},core:{name:'코어 방어전',col:'#7dff6b'}};
-const HM_TA_LIMIT=180, HM_TA_WAVES=[90,130,170,210,250], HM_TA_BOSS_HP=5600;
+const HM_TA_LIMIT=120, HM_TA_WAVES=[90,130,170,210,250], HM_TA_BOSS_HP=5600;
 const HM_CORE_HP=2800, HM_CORE_WAVE_T=[0,18,36,54,72], HM_CORE_BOSS=92, HM_CORE_BOSS_HP=6500;
 // v7 코어 방어전 리밸런싱: 코어 오라 버프(반경 안에 있으면 공격력 +25% · 공속/쿨감 +15%) · 코어 저격 러셔
 const HM_AURA_R=280, HM_AURA_DMG=1.25, HM_AURA_CD=0.85;
@@ -1194,7 +1194,7 @@ function newGame(){
   hmInit();
   enemies=[];projs=[];ebullets=[];gems=[];pickups=[];mines=[];parts=[];texts=[];rings=[];zaps=[];beams=[];meteors=[];shake=0;quakeT=0;hurtFlash=0;banner=null;
   if(isRandWep())G.rwNext=RW_INT;
-  if(G.hm==='ta'){hmRing(12,'#ff8c3a');showBanner('⏱ 타임어택! 3분 안에 5웨이브 + 최종 보스','#ff8c3a')}
+  if(G.hm==='ta'){hmRing(12,'#ff8c3a');showBanner('⏱ 타임어택! 2분 안에 5웨이브 + 최종 보스','#ff8c3a')}
   else if(G.hm==='core'){hmRing(14,'#7dff6b');showBanner('🏰 코어 방어전! 코어 반경 안에서 싸우면 버프','#7dff6b')}
   else if(isTower()){tdInit();showBanner('중앙의 타워를 지켜라!','#7dff6b')}else showBanner(isCrazy()?'크레이지! 만렙 풀로드 · 보스 즉시 출현!':'살아남아라! 보석을 모아 레벨 업!',isCrazy()?'#ff00e5':'#4df3ff');
   if(tipSave.loops<5&&!isCrazy())queueTip('loop');
@@ -2351,7 +2351,7 @@ function quickRestart(){saveRunIfAny();hideAll();startGame()}
 function statsHTML(){const Md=rwHud();return `모드: <span>${Md.name}</span>${G&&G.hm?` · <span>웨이브 ${G.hmWave}/5</span>`:''}<br>생존 시간: <span>${fmtTime(G.t)}</span><br>처치 수: <span>${G.kills}</span> · 도달 레벨: <span>${G.level}</span><br>🌀 올가미 <span>${G.loops}</span>회 (처치 ${G.loopKills}) · 퍼펙트 <span>${G.perfects}</span> · 최고 콤보 <span>${G.bestCombo}</span>`}
 function openGameOver(){clearRunGod();state='over';$('over').querySelector('.big').textContent=(G&&G.hmCoreDead)?'코어가 파괴되었습니다!':(G&&G.hm==='ta'&&G.hmFail==='time')?'시간 초과!':(G&&G.tdFail)?'타워가 파괴되었습니다!':'게임 오버';$('pbtn').style.display='none';const isNew=recordBest()||runNewRec;$('overStats').innerHTML=statsHTML();
   $('overRec').innerHTML=(isNew?'<div class="newrec">신기록 달성</div>':'')+`<div class="best">${bestText()}</div>`+ranksHTML();$('over').classList.add('show')}
-function openVictory(){clearRunGod();state='victory';joy=null;recordBest();$('vicMsg').textContent=(G&&G.hm==='ta')?'⏱ 타임어택 클리어! 5웨이브와 최종 보스를 3분 안에 처치했습니다!':(G&&G.hm==='core')?'🏰 코어 방어 성공! 5웨이브와 최종 보스를 모두 막아내고 코어를 지켰습니다!':isTower()?'보스를 처치해 타워를 지켜냈습니다!':((isCrazy()?'30초 크레이지 보스':isHard()?'5분 하드 보스':'5분 보스')+'를 처치했습니다! 당신은 진정한 생존자!');
+function openVictory(){clearRunGod();state='victory';joy=null;recordBest();$('vicMsg').textContent=(G&&G.hm==='ta')?'⏱ 타임어택 클리어! 5웨이브와 최종 보스를 2분 안에 처치했습니다!':(G&&G.hm==='core')?'🏰 코어 방어 성공! 5웨이브와 최종 보스를 모두 막아내고 코어를 지켰습니다!':isTower()?'보스를 처치해 타워를 지켜냈습니다!':((isCrazy()?'30초 크레이지 보스':isHard()?'5분 하드 보스':'5분 보스')+'를 처치했습니다! 당신은 진정한 생존자!');
   const _cb=$('contBtn');if(_cb)_cb.style.display=(G&&G.hm)?'none':'';$('vicStats').innerHTML=statsHTML()+(runNewRec?'<br><span class="newrec" style="color:#ffd84d">🎉 신기록 달성! 🎉</span>':'')+ranksHTML();$('victory').classList.add('show');S.level()}
 $('startBtn').onclick=()=>heroOpenModes();$('retryBtn').onclick=()=>heroRetry();$('restartBtn').onclick=()=>{saveRunIfAny();heroRestart()};
 $('pickBackBtn').onclick=openModePick;$('modeBackBtn').onclick=toTitle;
@@ -4773,8 +4773,8 @@ function heroOpenModes(){
   box.appendChild(mkCard({icon:'boom',tag:'SOLO',tagCls:'n',name:'랜덤 무기',lv:'30초 교체 · 무기 15',col:'#ff9a5d',
     desc:'30초마다 주 무기가 무작위로 바뀝니다. 무기 만렙 15 · 패시브 만렙 5, 레벨은 그대로 유지되고, 그 외는 일반 솔로와 같습니다.',key:'탭하여 시작',
     onclick:heroOpenRandWep}));
-  box.appendChild(mkCard({icon:'meteor',tag:'TIME ATTACK',tagCls:'w',name:'⏱️ 타임어택',lv:'3분 · 5웨이브',col:'#ff8c3a',
-    desc:'3분(180초) 안에 5웨이브를 밀어내고 최종 보스를 처치하면 승리. 경험치·레벨업이 빠르고 적이 쉴 새 없이 몰려옵니다.',key:'탭하여 시작',
+  box.appendChild(mkCard({icon:'meteor',tag:'TIME ATTACK',tagCls:'w',name:'⏱️ 타임어택',lv:'2분 · 5웨이브',col:'#ff8c3a',
+    desc:'2분(120초) 안에 5웨이브를 밀어내고 최종 보스를 처치하면 승리. 경험치·레벨업이 빠르고 적이 쉴 새 없이 몰려옵니다.',key:'탭하여 시작',
     onclick:()=>heroOpenHm('ta')}));
   box.appendChild(mkCard({icon:'pulse',tag:'DEFENSE',tagCls:'p',name:'🏰 코어 방어전',lv:'코어 수비',col:'#7dff6b',
     desc:'전장 중앙의 코어(HP 2800)를 지키세요. 5웨이브와 최종 보스를 막아내면 승리, 코어 HP가 0이 되면 패배합니다. 코어는 스스로 회복하지 않습니다. 코어 반경 안에 서 있으면 공격력 +25%·공속 +15% 버프가 켜지고, 코어로 직진하는 주황색 러셔를 막아내야 합니다.',key:'탭하여 시작',
@@ -4822,7 +4822,7 @@ function heroOpenPick(){
   showOnly('heroPick');
   if(HX.nextMode){
     const m=HX.nextMode;
-    $('heroPickSub').textContent=(m==='ta'?'⏱ 타임어택 · 3분 안에 5웨이브 + 최종 보스':'🏰 코어 방어전 · 중앙 코어를 지켜라')+' · 지금은 '+hxHero().name;
+    $('heroPickSub').textContent=(m==='ta'?'⏱ 타임어택 · 2분 안에 5웨이브 + 최종 보스':'🏰 코어 방어전 · 중앙 코어를 지켜라')+' · 지금은 '+hxHero().name;
     $('heroPickStart').textContent=(m==='ta'?'타임어택 시작':'코어 방어전 시작');
   }else if(HX.randWep){
     $('heroPickSub').textContent='랜덤 무기 · 30초마다 주 무기가 바뀝니다 · 지금은 '+hxHero().name;
