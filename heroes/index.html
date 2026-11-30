@@ -631,6 +631,9 @@ const WEAPONS={
   heroArrow:{name:'마법 화살',color:'#4df3ff',desc:'A스킬 · 강화 마법화살을 부채꼴로 3연속 발사합니다.',lv:Array.from({length:15},()=>({dmg:10,n:7,cd:11,pierce:3}))},
   mayday:{name:'메이데이',color:'#ffd84d',desc:'메이데이 · 마법화살이 사방으로 3연속 폭발합니다.',lv:Array.from({length:15},()=>({dmg:10,n:36,cd:42,pierce:4}))},
   charge:{name:'번개 충전',color:'#ffd84d',desc:'B스킬 · 6초간 공격력이 오르고 주변 적이 계속 감전됩니다.',lv:Array.from({length:15},()=>({dmg:18,cd:12,rad:150}))},
+  // 네온 블레이즈 전용 A·B 스킬 (무기 슬롯을 차지하지 않음 · LEVEL 카드에 나오지 않음)
+  blazeMeteor:{name:'화염 유성우',color:'#ff9a3d',desc:'A스킬 · 불타는 유성이 적에게 쏟아져 착탄 지점을 불바다로 태웁니다.',lv:Array.from({length:15},()=>({dmg:24,n:5,cd:14,rad:96}))},
+  blazeNova:{name:'화염 폭발',color:'#ff6a2a',desc:'B스킬 · 몸 주위로 불꽃 파동이 터져 적을 태우고 밀쳐냅니다.',lv:Array.from({length:15},()=>({dmg:42,cd:11,rad:215,burn:5}))},
   bolt:{name:'마법 화살',color:'#4df3ff',desc:'가장 가까운 적에게 마법 화살을 자동으로 발사합니다.',
     lv:[{dmg:10,n:1,cd:0.8,pierce:0},{dmg:13,n:1,cd:0.8,pierce:1},{dmg:13,n:2,cd:0.8,pierce:1},{dmg:17,n:2,cd:0.72,pierce:2},{dmg:22,n:3,cd:0.62,pierce:3},{dmg:32,n:4,cd:0.52,pierce:4}]}, // Lv.6 한계돌파(네온 생존자): 피해·개수·관통·연사 모두 상승
   orbit:{name:'회전 칼날',color:'#b9f',desc:'몸 주위를 도는 칼날이 닿는 적을 베어냅니다.',
@@ -644,7 +647,7 @@ const WEAPONS={
   mine:{name:'지뢰',color:'#ff5d5d',desc:'발밑에 지뢰를 설치합니다. 적이 밟으면 폭발!',
     lv:[{dmg:32,cd:1.8,rad:75},{dmg:40,cd:1.6,rad:82},{dmg:48,cd:1.4,rad:90},{dmg:58,cd:1.2,rad:100},{dmg:72,cd:1.0,rad:115},{dmg:98,cd:0.85,rad:132}]}, // Lv.6 한계돌파(네온 생존자): 지뢰 피해·범위·설치 속도 상승
   aura:{name:'불꽃 오라',color:'#ff7a3c',desc:'몸 주위에 불꽃 영역을 만들어 계속 피해를 줍니다.',
-    lv:[{dmg:5,rad:72},{dmg:6,rad:82},{dmg:8,rad:92},{dmg:10,rad:104},{dmg:13,rad:120}]},
+    lv:[{dmg:5,rad:72},{dmg:6,rad:82},{dmg:8,rad:92},{dmg:10,rad:104},{dmg:13,rad:120},{dmg:17,rad:136}]}, // Lv.6 한계돌파(네온 블레이즈)
   seek:{name:'유도 구체',color:'#7dffb3',desc:'적을 끝까지 쫓아가는 네온 구체를 발사합니다.',
     lv:[{dmg:9,n:1,cd:1.15},{dmg:11,n:2,cd:1.05},{dmg:13,n:2,cd:0.92},{dmg:16,n:3,cd:0.82},{dmg:20,n:4,cd:0.7}]},
   beam:{name:'네온 레이저',color:'#ff6ad5',desc:'바라보는 방향으로 적을 관통하는 레이저를 발사합니다.',
@@ -885,7 +888,7 @@ const CRAZY_T0=600; // ~10분 경과 스폰/난이도
 const diffT=()=>{if(!G)return 0;const t=G.t+(isCrazy()?CRAZY_T0:0);const _r=state==='raid'&&window.__raid&&window.__raid.R;return _r&&_r.endless?Math.min(t,ENDLESS.T):t};
 const ENDLESS={T:1200,ramp:600,hp:7.28,dmgCap:5.04,spd:1.15,rate:7.0,cap:1.3,mix:0.35,eliteEvery:25,eliteGap:20}; // v122 레이드 일반 무한 모드: 크레이지 최고 난이도(신의 군대 단계)를 상한으로
 const enK=()=>{const _r=window.__raid&&window.__raid.R;return _r&&_r.endless?Math.max(0,Math.min(1,(_r.t-_r.endlessAt)/ENDLESS.ramp)):0};
-const SUB_W=new Set(['mine','heroArrow','mayday','charge']); // 보조무기: 시작 무기 불가(레벨 업 카드로 획득) · v132부터 지뢰는 A/B 스킬로도 선택 가능
+const SUB_W=new Set(['mine','heroArrow','mayday','charge','blazeMeteor','blazeNova']); // 보조무기: 시작 무기 불가(레벨 업 카드로 획득) · v132부터 지뢰는 A/B 스킬로도 선택 가능
 function allowedWeapons(){return Object.keys(WEAPONS).filter(id=>!SUB_W.has(id)&&(gameMode!=='warrior'||!RANGED_W.has(id)))}
 function isAllowedWeapon(id){return !!WEAPONS[id]&&!SUB_W.has(id)&&(gameMode!=='warrior'||!RANGED_W.has(id))}
 // v4 랜덤 무기: 30초마다 주 무기만 교체(레벨 유지). 이 모드만 주 무기·보조무기 만렙 15 (패시브는 v6부터 만렙 5).
@@ -934,8 +937,9 @@ const REGEN_PS=0.4,
 // 네온 서바이벌: 히어로별 시작 장비 · 전용 Lv.6 한계돌파 · 히어로별 무기 슬롯 수
 const HX_MAXLV=5,HX_LV6_MAX=6;window.HX_MAXLV=HX_MAXLV;window.HX_LV6_MAX=HX_LV6_MAX;
 window.HX_HEROES={
-  neon:{name:'네온 생존자',col:'#4df3ff',w:['bolt','mine'],p:['trail'],lv6:['bolt','trail','mine'],maxW:7,skA:'heroArrow',skB:'mine'},
-  electric:{name:'네온 일렉트릭',col:'#fff27a',w:['chain'],p:['haste','speed'],lv6:['chain','haste','speed'],maxW:6,skA:'chain',skB:'charge'}
+  neon:{name:'네온 생존자',col:'#4df3ff',w:['bolt','mine'],p:['trail'],lv6:['bolt','trail','mine'],maxW:7,skA:'heroArrow',skB:'mine',md:'메이데이'},
+  electric:{name:'네온 일렉트릭',col:'#fff27a',w:['chain'],p:['haste','speed'],lv6:['chain','haste','speed'],maxW:6,skA:'chain',skB:'charge',md:'뇌전 폭풍'},
+  blaze:{name:'네온 블레이즈',col:'#ff7a3c',w:['flame','aura'],p:['power'],lv6:['flame','aura','power','area'],maxW:6,skA:'blazeMeteor',skB:'blazeNova',md:'화염 폭풍'}
 };
 function hxHeroDef(h){return (window.HX_HEROES&&window.HX_HEROES[h])||window.HX_HEROES.neon}
 function hxCurHero(){try{return (P&&P.hero)||(window.HX&&window.HX.hero)||'neon'}catch(e){return (window.HX&&window.HX.hero)||'neon'}}
@@ -2023,6 +2027,13 @@ function drawPlayer(){
     ctx.beginPath();ctx.moveTo(3,-10);ctx.lineTo(-7,-23);ctx.lineTo(-1,-22);ctx.lineTo(-6,-37);ctx.lineTo(10,-21);ctx.lineTo(3,-21);ctx.lineTo(9,-10);ctx.closePath();ctx.fill();ctx.shadowBlur=0;
     ctx.strokeStyle='rgba(77,243,255,.9)';ctx.lineWidth=2;
     for(let i=0;i<3;i++){const aa=G.t*5.4+i*TAU/3,rr=P.r+7+Math.sin(G.t*9+i)*2.5;ctx.beginPath();ctx.arc(Math.cos(aa)*rr,Math.sin(aa)*rr,2.6,0,TAU);ctx.stroke()}
+  }else if(P.hero==='blaze'){ // 네온 블레이즈: 불꽃 왕관 + 불티 (네온·일렉트릭과 구분)
+    ctx.fillStyle='#ff7a3c';ctx.shadowColor='#ff7a3c';ctx.shadowBlur=15;
+    for(let i=0;i<3;i++){const bh=13+(i===1?9:4)+Math.sin(G.t*12+i*2)*2.2,x0=(i-1)*7.5;
+      ctx.beginPath();ctx.moveTo(x0-4.5,-9);ctx.quadraticCurveTo(x0-2.2,-9-bh*0.75,x0,-9-bh);ctx.quadraticCurveTo(x0+2.2,-9-bh*0.75,x0+4.5,-9);ctx.closePath();ctx.fill()}
+    ctx.shadowBlur=0;ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.ellipse(0,-10,7,3.4,0,0,TAU);ctx.fill();
+    for(let i=0;i<4;i++){const aa=G.t*3.6+i*TAU/4,rr=P.r+8+Math.sin(G.t*8+i*1.7)*3;
+      ctx.fillStyle=i%2?'#ffd27a':'#ff9a3d';ctx.beginPath();ctx.arc(Math.cos(aa)*rr,Math.sin(aa)*rr,2.2+Math.abs(Math.sin(G.t*6+i))*1.2,0,TAU);ctx.fill()}
   }else{ // 네온 생존자: 고깔모자
   ctx.fillStyle='#b46bff';ctx.beginPath();ctx.moveTo(-10,-10);ctx.lineTo(10,-10);ctx.lineTo(2,-26);ctx.closePath();ctx.fill();ctx.fillStyle='#ffd84d';ctx.beginPath();ctx.arc(2,-26,3,0,TAU);ctx.fill();}
   ctx.restore();
@@ -2351,7 +2362,11 @@ function quickRestart(){saveRunIfAny();hideAll();startGame()}
 function statsHTML(){const Md=rwHud();return `모드: <span>${Md.name}</span>${G&&G.hm?` · <span>웨이브 ${G.hmWave}/5</span>`:''}<br>생존 시간: <span>${fmtTime(G.t)}</span><br>처치 수: <span>${G.kills}</span> · 도달 레벨: <span>${G.level}</span><br>🌀 올가미 <span>${G.loops}</span>회 (처치 ${G.loopKills}) · 퍼펙트 <span>${G.perfects}</span> · 최고 콤보 <span>${G.bestCombo}</span>`}
 function openGameOver(){clearRunGod();state='over';$('over').querySelector('.big').textContent=(G&&G.hmCoreDead)?'코어가 파괴되었습니다!':(G&&G.hm==='ta'&&G.hmFail==='time')?'시간 초과!':(G&&G.tdFail)?'타워가 파괴되었습니다!':'게임 오버';$('pbtn').style.display='none';const isNew=recordBest()||runNewRec;$('overStats').innerHTML=statsHTML();
   $('overRec').innerHTML=(isNew?'<div class="newrec">신기록 달성</div>':'')+`<div class="best">${bestText()}</div>`+ranksHTML();$('over').classList.add('show')}
-function openVictory(){clearRunGod();state='victory';joy=null;recordBest();$('vicMsg').textContent=(G&&G.hm==='ta')?'⏱ 타임어택 클리어! 5웨이브와 최종 보스를 2분 안에 처치했습니다!':(G&&G.hm==='core')?'🏰 코어 방어 성공! 5웨이브와 최종 보스를 모두 막아내고 코어를 지켰습니다!':isTower()?'보스를 처치해 타워를 지켜냈습니다!':((isCrazy()?'30초 크레이지 보스':isHard()?'5분 하드 보스':'5분 보스')+'를 처치했습니다! 당신은 진정한 생존자!');
+function openVictory(){clearRunGod();state='victory';joy=null;recordBest();
+  const _ta=!!(G&&G.hm==='ta');let _newUnlock=false;
+  if(_ta){try{localStorage.setItem('nhTaClear','1')}catch(e){}
+    try{if(window.__hxUnlock)_newUnlock=!!__hxUnlock.unlock('blaze')}catch(e){}} // 타임어택 2분 클리어 → 네온 블레이즈 자동 해금
+  $('vicMsg').textContent=(_ta?'⏱ 타임어택 클리어! 5웨이브와 최종 보스를 2분 안에 처치했습니다!':(G&&G.hm==='core')?'🏰 코어 방어 성공! 5웨이브와 최종 보스를 모두 막아내고 코어를 지켰습니다!':isTower()?'보스를 처치해 타워를 지켜냈습니다!':((isCrazy()?'30초 크레이지 보스':isHard()?'5분 하드 보스':'5분 보스')+'를 처치했습니다! 당신은 진정한 생존자!'))+(_newUnlock?' 🔓 네온 블레이즈 해금! 캐릭터 설정에서 선택!':'');
   const _cb=$('contBtn');if(_cb)_cb.style.display=(G&&G.hm)?'none':'';$('vicStats').innerHTML=statsHTML()+(runNewRec?'<br><span class="newrec" style="color:#ffd84d">🎉 신기록 달성! 🎉</span>':'')+ranksHTML();$('victory').classList.add('show');S.level()}
 $('startBtn').onclick=()=>heroOpenModes();$('retryBtn').onclick=()=>heroRetry();$('restartBtn').onclick=()=>{saveRunIfAny();heroRestart()};
 $('pickBackBtn').onclick=openModePick;$('modeBackBtn').onclick=toTitle;
@@ -2886,8 +2901,9 @@ const AI_TIERS=[ // spd: 이동 배율, re: 판단 주기(초), dr: 회피 반�
   {n:'트롤',c:'#ff6ad5',spd:0.92,re:0.3,dr:40,bd:0.12,td:0.3,fb:0,kp:200,wn:0.4,pk:[1,5],pb:-0.22,gm:0.2,troll:1}];
 const AI_PS={power:8,haste:8,heart:6,armor:6,area:6,speed:5,regen:4,magnet:3,trail:2};
 function raidFillAi(){if(!R&&lobby.diff==='vs')return;const ws=Object.keys(WEAPONS).filter(id=>!SUB_W.has(id));let k=1;
+  const _uh=(window.HX_HEROES?Object.keys(window.HX_HEROES):[]).filter(id=>id!=='neon'&&!(window.__hx&&__hx.locked(id))); // 해금된 다른 히어로 (일렉트릭·블레이즈)
   for(let i=RP.length;i<Math.max(2,lobby.targetN||4,RP.length);i++){const T=AI_TIERS[(Math.random()*AI_TIERS.length)|0];const id='ai'+(k++);
-    const p=mkPlayer({id,name:'AI·'+T.n,col:COLS[i%COLS.length],w:lobby.heroes?'bolt':ws[(Math.random()*ws.length)|0],hero:lobby.heroes?((i%2===1&&!(window.__hx&&__hx.locked('electric')))?'electric':'neon'):undefined},i);
+    const p=mkPlayer({id,name:'AI·'+T.n,col:COLS[i%COLS.length],w:lobby.heroes?'bolt':ws[(Math.random()*ws.length)|0],hero:lobby.heroes?((i%2===1&&_uh.length)?_uh[(Math.random()*_uh.length)|0]:'neon'):undefined},i);
     const _HF=lobby.heroes&&window.HX_HEROES?window.HX_HEROES[p.hero]:null; // AI 동료: 배정된 히어로의 전용 A·B 스킬 고정
     const SK=window.__skill&&__skill.SKILLS?Object.keys(__skill.SKILLS).filter(id=>!SUB_W.has(id)):[];const sa=_HF?_HF.skA:SK.splice((Math.random()*SK.length)|0,1)[0],sb=_HF?_HF.skB:(SK.length?SK[(Math.random()*SK.length)|0]:null);
     p.rai={sk:[sa,sb].filter(Boolean),skT:rand(4,9),t:T,dt:0,vx:0,vy:0,orb:Math.random()<0.5?-1:1,wa:Math.random()*TAU,mode:'normal',modeT:rand(3,6),po:null,pickT:0,voteT:rand(0.8,2.5),fb:false};RP.push(p)}
@@ -3866,7 +3882,7 @@ function hxSwapCtl(){
   for(let k=1;k<=RP.length;k++){
     const p=RP[(base+k)%RP.length];
     if(!p||p===curP||p.dead)continue;
-    if(p.hero==='electric'&&window.__hx&&__hx.locked('electric'))continue; // 잠금 히어로는 교대 불가
+    if(p.hero&&p.hero!=='neon'&&window.__hx&&__hx.locked(p.hero))continue; // 잠금 히어로는 교대 불가
     next=p;break;
   }
   if(!next){rbanner('교대할 동료가 없습니다','#8c8c8c',2);return false}
@@ -4016,15 +4032,19 @@ window.__heroesRaid={
 // 스킬 정의: 쿨타임(초), 레이저는 dur초 지속 후 쿨타임 시작
 const SKILLS={heroArrow:{cd:11,d:'강화 마법화살 7발 부채꼴 × 3연속 · 적을 꿰뚫습니다'},mayday:{cd:42,d:'메이데이: 마법화살이 사방으로 3연속 폭발'},
   charge:{cd:12,d:'6초간 공격력 증가 + 주변 지속 감전'},
+  blazeMeteor:{cd:14,d:'불타는 유성 5발 · 착탄 지점 불바다'},blazeNova:{cd:11,d:'몸 주변 화염 폭발 · 화상 + 밀쳐내기'},
   bolt:{cd:15,d:'거대한 화살 4방향 관통'},orbit:{cd:15,d:'칼날 회전 후 직진'},pulse:{cd:15,d:'거대 충격파 3연속·강한 넉백'},chain:{cd:18,d:'번개 두르고 적진 돌진 · 충돌 시 번개와 충격파'},
   boom:{cd:10,d:'부메랑 5개 부채꼴 왕복 2타'},seek:{cd:10,d:'유도 구체 다수'},aura:{cd:25,d:'10초간 오라 거대화'},meteor:{cd:80,d:'거대 메테오: 보스 제외 맵 전체 적 전멸 (시작 후 80초 뒤 사용 가능)'},beam:{cd:15,dur:10,d:'10초 지속 레이저 · 빠르게 돌려도 적중'},flame:{cd:15,d:'불바다: 플레이어 주위로 불길이 쫘라락 퍼지고 5초간 바닥이 불탐 · 화상'},
   mine:{cd:15,d:'네온 지뢰 7개 설치 · 0.35초 뒤 장전, 적이 밟으면 폭발 · 18초 유지'}}; // v132 지뢰 A/B 스킬
 const RB=window.__rsk;const rR=()=>RB.R,rRP=()=>RB.RP||[],rMe=()=>RB.myId;
-const SK_EXTRA=new Set(['mine','heroArrow','mayday','charge']); // 보조무기지만 A/B 스킬로도 쓸 수 있는 무기 (v132)
+const SK_EXTRA=new Set(['mine','heroArrow','mayday','charge','blazeMeteor','blazeNova']); // 보조무기지만 A/B 스킬로도 쓸 수 있는 무기 (v132)
 const skOK=id=>!!SKILLS[id]&&(!SUB_W.has(id)||SK_EXTRA.has(id));
 if(!skOK(SET.skA))SET.skA='bolt';if(!skOK(SET.skB)||SET.skB===SET.skA)SET.skB=SET.skA==='pulse'?'bolt':'pulse';
 // 네온 서바이벌: 선택한 히어로의 A/B 스킬을 그대로 사용 (네온 생존자: 마법화살/지뢰 · 일렉트릭: 연쇄번개/번개충전)
-{let _hs='neon';try{_hs=localStorage.getItem('nhHeroSel')||'neon'}catch(e){}if(_hs==='electric'){try{if(localStorage.getItem('nhUnlockElectric')!=='1')_hs='neon'}catch(e){_hs='neon'}}const _H=window.HX_HEROES[_hs]||window.HX_HEROES.neon;SET.skA=_H.skA;SET.skB=_H.skB;}
+{let _hs='neon';try{_hs=localStorage.getItem('nhHeroSel')||'neon'}catch(e){}
+ const _UNLK={electric:'nhUnlockElectric',blaze:'nhUnlockBlaze'};
+ if(_UNLK[_hs]){try{if(localStorage.getItem(_UNLK[_hs])!=='1')_hs='neon'}catch(e){_hs='neon'}}
+ const _H=window.HX_HEROES[_hs]||window.HX_HEROES.neon;SET.skA=_H.skA;SET.skB=_H.skB;}
 const skCD={},skAct={},skQ=[];let skHold=null;
 function skIcon(id,sz){const c=makeCanvas(sz*2,sz*2);const g=c.getContext('2d');g.translate(sz,sz);drawIcon(g,id,sz*1.7);return c}
 function skId(slot){return slot==='A'?SET.skA:SET.skB}
@@ -4046,6 +4066,8 @@ const HXV=[]; // 네온 서바이벌: 3연속 스킬 웨이브 예약 큐 (연�
 function hxVolley(d,fn){HXV.push({t:d,fn})}
 function hxVolleyTick(dt){for(let i=HXV.length-1;i>=0;i--){const v=HXV[i];v.t-=dt;if(v.t<=0){HXV.splice(i,1);try{v.fn()}catch(e){}}}}
 function fireSkill(id,ax,ay,tx,ty){if(P&&P.down)return;const l=Math.hypot(ax,ay);if(l<0.01){ax=1;ay=0}else{ax/=l;ay/=l}
+  if(id==='blazeMeteor'){hxBlazeMeteor(P,ax,ay);return} // 네온 블레이즈 A스킬: 화염 유성우
+  if(id==='blazeNova'){hxBlazeNova(P);return}           // 네온 블레이즈 B스킬: 화염 폭발
   if(id==='heroArrow'||id==='mayday'){const a=Math.atan2(ay,ax),bl=(P.weapons&&P.weapons.bolt)||1,bs=WEAPONS.bolt.lv[Math.max(0,Math.min(4,bl-1))],pw=dmgMul();
     const me=P,oid=(state==='raid'&&window.__rsk&&window.__rsk.R&&window.__rsk.R.host)?P.id:null;
     // 3연속 웨이브: 짧은 간격으로 같은 방향에서 다시 쓰고, 회차마다 각도를 반 칸씩 틀어 빈틈을 메운다
@@ -4054,6 +4076,7 @@ function fireSkill(id,ax,ay,tx,ty){if(P&&P.down)return;const l=Math.hypot(ax,ay)
         for(let k=0;k<n;k++){const aa=base+(k-(n-1)/2)*step;projs.push({k:'bolt',x,y,vx:Math.cos(aa)*760,vy:Math.sin(aa)*760,r:13,pierce:3,life:1.5,dmg:D2,hit:new Set()})}
         rings.push({x,y,r:0,max:150,t:0,dur:0.28,c:'#4df3ff'});burst(x,y,'#4df3ff',22,420,0.4,3.2);skShake(4);S.shoot();S.zap()}
       else if((me.hero||'neon')==='electric'){hxThunder(me,w);return}
+      else if((me.hero||'neon')==='blaze'){hxBlazeStorm(me,w);return}
       else{const n=36,D2=Math.round(bs.dmg*1.4*pw),off=w*(TAU/n)*0.5;
         for(let k=0;k<n;k++){const aa=k/n*TAU+off;projs.push({k:'bolt',x,y,vx:Math.cos(aa)*680,vy:Math.sin(aa)*680,r:14,pierce:4,life:1.9,dmg:D2,hit:new Set()})}
         rings.push({x,y,r:0,max:300-w*50,t:0,dur:0.55,c:'#ffd84d'});if(!w)rings.push({x,y,r:0,max:170,t:0,dur:0.4,c:'#ffffff'});
@@ -4087,6 +4110,40 @@ function fireSkill(id,ax,ay,tx,ty){if(P&&P.down)return;const l=Math.hypot(ax,ay)
     burst(x,y,'#ff5d5d',28,340,0.5,3.6);burst(x,y,'#ffb0c8',12,190,0.35,2.6);skShake(7);S.boom()}
 }
 const fireSkR=(st,am)=>Math.min(500,(340+(st.len||150)*0.3)*am); // 불바다 반경: 기본 ~385, 화염 방사기 레벨(사거리)에 따라 소폭 증가
+// ================== 네온 블레이즈 전용 스킬 ==================
+// 화상 부여: 화염 방사기의 화상 틱(G.timers._fb)에 합류시켜 지속 피해를 준다
+function hxBurn(e,d,durT){if(!e||e.dead||!G)return;e.fbT=Math.max(e.fbT||0,G.t+(durT||2.5));e.fbD=Math.max(e.fbD||0,d||3);
+  if(!e.fbOn){e.fbOn=1;const T=G.timers;if(T){T._fb=T._fb||[];T._fb.push(e)}}}
+// A스킬: 화염 유성우 — 적이 모인 곳에 불타는 유성을 연속으로 떨어뜨린다
+function hxBlazeMeteor(me,ax,ay){if(!me||!G)return;
+  const st=skBase('blazeMeteor'),pw=dmgMul(),am=areaMul(),cw=(me.weapons&&me.weapons.flame)||1; // 화염 방사기 레벨에 따라 피해 증가
+  const tg=nearestN(me.x+ax*200,me.y+ay*200,st.n+6,900);
+  for(let k=0;k<st.n;k++){const e=tg[k];
+    const x=e?e.x+rand(-24,24):me.x+ax*rand(140,430)+rand(-90,90);
+    const y=e?e.y+rand(-24,24):me.y+ay*rand(140,430)+rand(-90,90);
+    meteors.push({x,y,t:-k*0.11,warn:0.7,dmg:Math.round(st.dmg*pw*(1+0.06*(cw-1))),rad:st.rad*am,hit:false,blz:1})}
+  rings.push({x:me.x,y:me.y,r:0,max:190,t:0,dur:0.4,c:'#ff9a3d'});
+  burst(me.x,me.y,'#ff9a3d',24,340,0.45,3.4);burst(me.x,me.y,'#ffd27a',10,220,0.32,2.6);skShake(6);S.pulse()}
+// B스킬: 화염 폭발 — 몸 주위 불꽃 폭발 · 화상 + 밀쳐내기
+function hxBlazeNova(me){if(!me||!G)return;
+  const st=skBase('blazeNova'),pw=dmgMul(),Rr=st.rad*areaMul(),cw=(me.weapons&&me.weapons.flame)||1;
+  buildGrid();
+  rings.push({x:me.x,y:me.y,r:0,max:Rr,t:0,dur:0.55,c:'#ff6a2a'});
+  rings.push({x:me.x,y:me.y,r:0,max:Rr*0.62,t:0,dur:0.4,c:'#ffd27a'});
+  rings.push({x:me.x,y:me.y,r:0,max:Rr*0.32,t:0,dur:0.26,c:'#ffffff'});
+  query(me.x,me.y,Rr,(e,dx,dy)=>{hurtEnemy(e,Math.round(st.dmg*pw*(1+0.07*(cw-1))),dx,dy,210);if(!e.dead){hxBurn(e,st.burn||5,2.6);skPush(e,me.x,me.y,0.55)}});
+  burst(me.x,me.y,'#ff6a2a',44,520,0.6,4.2);burst(me.x,me.y,'#ffd27a',20,320,0.42,3);
+  addShake(9);S.boom();S.pulse()}
+// 메이데이: 화염 폭풍 — 전장에 불타는 유성이 쏟아진다
+function hxBlazeStorm(me,w){if(!me||!G)return;
+  const cw=(me.weapons&&me.weapons.flame)||1,pw=dmgMul(),am=areaMul();
+  const per=w?6:12,rad=(96+cw*4)*am;
+  const tg=nearestN(me.x,me.y,per+8,1500);
+  for(let k=0;k<per;k++){const e=tg[k];
+    const x=e?e.x+rand(-34,34):me.x+rand(-460,460),y=e?e.y+rand(-34,34):me.y+rand(-460,460);
+    meteors.push({x,y,t:-k*0.07,warn:0.6,dmg:Math.round((20+cw*6)*pw),rad,hit:false,blz:1})}
+  rings.push({x:me.x,y:me.y,r:0,max:340,t:0,dur:0.6,c:'#ff6a2a'});
+  burst(me.x,me.y,'#ff8a2a',40,480,0.7,4.5);skShake(12);S.boom()}
 // 충격파 밀어내기: kbRes 무시, 감속(ease-out) 속도, 밀리는 동안(1.2초) 자체 이동 없음
 function skPush(e,x,y,kf){if(e.dead||e.type==='raidboss')return;kf=kf||1;let dx=e.x-x,dy=e.y-y;const d=Math.hypot(dx,dy);if(d<1){const b=rand(0,TAU);dx=Math.cos(b);dy=Math.sin(b)}else{dx/=d;dy/=d}
   const boss=e.type==='boss',ex=Math.min(W*0.5/VS/(Math.abs(dx)||1e-6),H*0.5/VS/(Math.abs(dy)||1e-6))*0.92,dist=(boss?70:Math.max(260,ex-Math.max(d,0)))*kf,T=1.2,k=3.2,v0=dist*k/(1-Math.exp(-k*T));
@@ -4672,7 +4729,7 @@ let rvUsed=false;const RV_COST=100,RV_MODES=['normal','hard','warrior'];
  $('rvGive').onclick=()=>{if(state!=='rvoffer')return;o.classList.remove('show');openGameOver()}}
 function rvOffer(){if(rvUsed||state!=='dying'||!RV_MODES.includes(gameMode))return false;state='rvoffer';$('rvBal').textContent='보유 크리스탈 '+PF.cry;$('rvBtn').disabled=PF.cry<RV_COST;$('rvBtn').style.opacity=PF.cry<RV_COST?'.45':'';$('rvOv').classList.add('show');return true}
 window.__rv={offer:rvOffer};
-window.__cry={ownsSk,add,eq:()=>clean(PF.eq),clean,drawGem};window.__md={host:hostMd,fx:mdFx,start:mdStart,busy:()=>MDE.length>0,resetLocal:()=>{mdUsed=false}};
+window.__cry={ownsSk,add,eq:()=>clean(PF.eq),clean,drawGem,dev:()=>!!PF.dev};window.__md={host:hostMd,fx:mdFx,start:mdStart,busy:()=>MDE.length>0,resetLocal:()=>{mdUsed=false}};
 refresh();
 })();
 </script>
@@ -4700,34 +4757,80 @@ const HERO_LIST=[
    skills:[['A · 연쇄 번개','#fff27a','번개를 두르고 적진으로 연쇄 돌진 · 충돌 시 번개와 충격파 (18초)'],
            ['B · 번개 충전','#ffd84d','6초간 공격력 +60% · 주변 적 지속 감전 (12초)'],
            ['메이데이 · 뇌전 폭풍','#ffe27a','전장에 다연발 낙뢰가 쏟아집니다 (42초)']]},
+  {id:'blaze',name:'네온 블레이즈',tag:'화염 계열 · 신규',icon:'aura',col:'#ff7a3c',w:'flame',wname:'화염 방사기 + 불꽃 오라',ready:true,
+   concept:'불꽃을 몸에 두른 네온 블레이즈. 화염 방사기로 전방을 태우고, 불꽃 오라로 다가오는 적을 태웁니다.',
+   start:'시작 무기 <b>화염 방사기 · 불꽃 오라</b> Lv.1 · 시작 패시브 <b>파괴의 힘</b> Lv.1 · 무기 슬롯 6칸',
+   lv6name:'화염 방사기 · 불꽃 오라 · 파괴의 힘 · 확장의 룬',
+   wdesc:'전방 부채꼴을 계속 태우고, 몸 주위 불꽃 오라가 적을 계속 태웁니다',
+   skills:[['A · 화염 유성우','#ff9a3d','불타는 유성 5발이 적에게 쏟아져 착탄 지점을 불바다로 태웁니다 (14초)'],
+           ['B · 화염 폭발','#ff6a2a','몸 주위로 불꽃 파동이 터져 적을 태우고 밀쳐냅니다 (11초)'],
+           ['메이데이 · 화염 폭풍','#ff8a2a','전장에 불타는 유성이 쏟아집니다 (42초)']]},
   {id:'hx-soon2',name:'준비 중',tag:'새 히어로 추가 예정',ready:false}
 ];
 const HX_SEL_KEY='nhHeroSel';
-const HX_UNLOCK_KEY='nhUnlockElectric';           // '1' 이면 네온 일렉트릭 해금
+// ---- 히어로 잠금/해금 테이블: 새 잠금 히어로는 여기에 한 줄 추가 ----
+const HX_UNLOCKS={
+  electric:{key:'nhUnlockElectric',deny:'nhUnlockElectricDeny',name:'네온 일렉트릭',col:'#fff27a',txt:'무한모드 5분 보스 클리어 시 해금'},
+  blaze:{key:'nhUnlockBlaze',deny:'nhUnlockBlazeDeny',name:'네온 블레이즈',col:'#ff7a3c',txt:'타임어택 2분 클리어 시 해금'}
+};
+const HX_UNLOCK_KEY='nhUnlockElectric';           // '1' 이면 네온 일렉트릭 해금 (기존 코드·도구 호환용)
 const HX_UNLOCK_TXT='무한모드 5분 보스 클리어 시 해금';
 let hxLockToastT=0;
-function hxIsLocked(id){if(id!=='electric')return false;try{return localStorage.getItem(HX_UNLOCK_KEY)!=='1'}catch(e){return true}}
+function hxUnlockDef(id){return HX_UNLOCKS[id]||null}
+function hxUnlockTxt(id){const u=hxUnlockDef(id);return u?u.txt:''}
+function hxUnlockName(id){const u=hxUnlockDef(id);if(u)return u.name;const h=HERO_LIST.find(x=>x.id===id);return h?h.name:id}
+function hxDevMode(){try{return !!(window.__cry&&__cry.dev&&__cry.dev())}catch(e){return false}} // 제작자 모드: 잠금 우회
+function hxIsLocked(id){const u=hxUnlockDef(id);if(!u)return false;if(hxDevMode())return false;try{return localStorage.getItem(u.key)!=='1'}catch(e){return true}}
 function hxUnlocked(id){return !hxIsLocked(id)}
-function hxSaveUnlock(){try{localStorage.setItem(HX_UNLOCK_KEY,'1')}catch(e){}}
-function hxLockHint(){
+function hxSaveUnlock(id){const u=hxUnlockDef(id||'electric');if(!u)return false;try{localStorage.setItem(u.key,'1');localStorage.removeItem(u.deny)}catch(e){}return true}
+function hxLockHint(id){
   let t=document.getElementById('hxLockToast');
   if(!t){t=document.createElement('div');t.id='hxLockToast';t.className='hxlocktoast';document.body.appendChild(t)}
-  t.innerHTML='🔒 <b>네온 일렉트릭</b> 잠금 · '+HX_UNLOCK_TXT;
+  t.innerHTML='🔒 <b>'+hxUnlockName(id)+'</b> 잠금 · '+hxUnlockTxt(id);
   t.classList.add('on');clearTimeout(hxLockToastT);
   hxLockToastT=setTimeout(()=>t.classList.remove('on'),2400);
 }
-function hxUnlockNow(){
-  if(hxUnlocked('electric'))return false;
-  hxSaveUnlock();
+function hxUnlockNow(id){
+  id=id||'electric';const u=hxUnlockDef(id);if(!u)return false;
+  if(hxUnlocked(id))return false;
+  hxSaveUnlock(id);
+  const msg='🔓 '+u.name+' 해금! 캐릭터 설정에서 선택!';
   try{
     const s=window.__rsk;
-    if(typeof state!=='undefined'&&state==='raid'&&s&&s.R){s.R.banner={txt:'🔓 네온 일렉트릭 해금! 캐릭터 설정에서 선택!',col:'#fff27a',t:6}}
-    else if(typeof showBanner==='function')showBanner('🔓 네온 일렉트릭 해금! 캐릭터 설정에서 선택!','#fff27a')
+    if(typeof state!=='undefined'&&state==='raid'&&s&&s.R){s.R.banner={txt:msg,col:u.col,t:6}}
+    else if(typeof showBanner==='function')showBanner(msg,u.col)
   }catch(e){}
   try{if(typeof S!=='undefined'&&S&&S.level)S.level()}catch(e){}
   try{const el=$('heroChar');if(el&&el.classList.contains('show')){hxRenderChars();hxRenderDetail()}}catch(e){}
   try{if(window.__storyRefresh)window.__storyRefresh()}catch(e){}
   return true;
+}
+// ---- 기존 플레이 기록 → 잠금 해금 마이그레이션 (이미 타임어택을 깬 플레이어) ----
+// 타임어택은 랭킹에 gameMode('normal') 키로 저장되므로, '승리 + 130초 이내' 기록을 타임어택 클리어로 판단한다
+// (일반 모드는 5분 보스라 승리 기록이 300초보다 짧을 수 없다)
+function hxTaCleared(){
+  const LIM=130;
+  try{
+    if(localStorage.getItem('nhTaClear')==='1')return true;
+    const R=JSON.parse(localStorage.getItem('neonSurvivorRanks')||'{}')||{};
+    for(const k in R){const L=Array.isArray(R[k])?R[k]:[];for(const o of L){if(!o||!o.win)continue;
+      if(k==='ta')return true;
+      if(o.time!=null&&o.time<=LIM)return true}}
+    const B=JSON.parse(localStorage.getItem('neonSurvivorBest')||'null');
+    if(B){
+      for(const k in B){const o=B[k];if(!o||o.win==null)continue;if(!o.win)continue;
+        if(k==='ta')return true;if(o.time!=null&&o.time<=LIM)return true}
+      if(B.time!=null&&B.win&&B.time<=LIM)return true; // 구버전 단일 기록
+    }
+  }catch(e){}
+  return false;
+}
+function hxMigrateUnlocks(){ // 초기화 시 1회: 이미 깬 기록이 있으면 자동 해금 (조용히, 배너 없이)
+  try{
+    if(hxIsLocked('blaze')&&!localStorage.getItem('nhUnlockBlazeDeny')&&hxTaCleared()){
+      localStorage.setItem('nhUnlockBlaze','1');return 'blaze'}
+  }catch(e){}
+  return '';
 }
 function hxReadyList(){return HERO_LIST.filter(h=>h.ready&&hxUnlocked(h.id))}
 function hxPlayable(id){return HERO_LIST.some(h=>h.id===id&&h.ready)&&hxUnlocked(id)}
@@ -4736,10 +4839,11 @@ function hxRo(n){const c=(n||'').charCodeAt((n||'').length-1);if(c<0xac00||c>0xd
 function hxSaved(){try{const v=localStorage.getItem(HX_SEL_KEY);if(v&&hxReadyList().some(h=>h.id===v))return v}catch(e){}return HERO_LIST[0].id}
 function hxSelect(id){if(!hxReadyList().some(h=>h.id===id))return false;HX.hero=id;try{localStorage.setItem(HX_SEL_KEY,id)}catch(e){}hxApplySkillSet(id);return true}
 // 선택한 히어로의 A/B 스킬과 메이데이 이름을 버튼·설정에 반영
-function hxApplySkillSet(id){const el=id==='electric';
-  try{SET.skA=el?'chain':'heroArrow';SET.skB=el?'charge':'mine';saveSettings()}catch(e){}
-  try{const b=document.getElementById('mdBtn');if(b){const n=b.querySelector('.nm');if(n)n.textContent=el?'뇌전 폭풍':'메이데이'}}catch(e){}}
+function hxApplySkillSet(id){const H=window.HX_HEROES?window.HX_HEROES[id]:null;
+  try{if(H){SET.skA=H.skA;SET.skB=H.skB;saveSettings()}}catch(e){}
+  try{const b=document.getElementById('mdBtn');if(b){const n=b.querySelector('.nm');if(n)n.textContent=(H&&H.md)||'메이데이'}}catch(e){}}
 function hxHero(){return HERO_LIST.find(h=>h.id===HX.hero)||HERO_LIST[0]}
+hxMigrateUnlocks(); // 이미 타임어택을 클리어한 기록이 있으면 네온 블레이즈 자동 해금 (HX 생성 전에 실행)
 const HX={mode:'solo',n:1,ai:false,next:null,nextMode:null,hero:hxSaved(),charFrom:'title'};
 window.HX=HX;window.HERO_LIST=HERO_LIST;
 
@@ -4848,8 +4952,8 @@ function heroOpenPick(){
 function hxDrawPreview(cv){
   const g=cv.getContext('2d'),W=cv.width,H=cv.height,t=performance.now()/1000;
   g.clearRect(0,0,W,H);
-  const cx=W/2,cy=H/2+8,u=W/160,glow=.55+.45*Math.sin(t*2.4),h=hxHero(),el=h.id==='electric';
-  const c1=el?'255,242,122':'77,243,255',c2=el?'255,214,90':'140,90,255';
+  const cx=W/2,cy=H/2+8,u=W/160,glow=.55+.45*Math.sin(t*2.4),h=hxHero(),el=h.id==='electric',bz=h.id==='blaze';
+  const c1=el?'255,242,122':bz?'255,140,70':'77,243,255',c2=el?'255,214,90':bz?'255,60,40':'140,90,255';
   const rg=g.createRadialGradient(cx,cy,4,cx,cy,W*.5);
   rg.addColorStop(0,'rgba('+c1+','+(.40*glow).toFixed(3)+')');
   rg.addColorStop(.55,'rgba('+c2+','+(.18*glow).toFixed(3)+')');
@@ -4868,6 +4972,13 @@ function hxDrawPreview(cv){
     g.strokeStyle='rgba(77,243,255,.85)';g.lineWidth=2.2*u;
     for(let i=0;i<4;i++){const a=t*4+i*Math.PI/2,rr=(34+Math.sin(t*7+i)*3)*u;
       g.beginPath();g.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);g.lineTo(Math.cos(a+.38)*rr*1.18,Math.sin(a+.38)*rr*1.18);g.stroke()}
+  }else if(bz){ // 불꽃 왕관 + 불티
+    g.fillStyle='#ff7a3c';g.shadowColor='#ff7a3c';g.shadowBlur=16*u;
+    for(let i=0;i<3;i++){const bh=(22+(i===1?16:7)+Math.sin(t*11+i*2)*4)*u,x0=(i-1)*13*u;
+      g.beginPath();g.moveTo(x0-8*u,-18*u);g.quadraticCurveTo(x0-4*u,-18*u-bh*0.75,x0,-18*u-bh);g.quadraticCurveTo(x0+4*u,-18*u-bh*0.75,x0+8*u,-18*u);g.closePath();g.fill()}
+    g.shadowBlur=0;g.fillStyle='#ffd27a';g.beginPath();g.ellipse(0,-19*u,13*u,6*u,0,0,Math.PI*2);g.fill();
+    for(let i=0;i<5;i++){const a=t*3.2+i*Math.PI*2/5,rr=(38+Math.sin(t*6+i*1.6)*4)*u;
+      g.fillStyle=i%2?'#ffd27a':'#ff9a3d';g.beginPath();g.arc(Math.cos(a)*rr,Math.sin(a)*rr,(3+Math.abs(Math.sin(t*5+i))*2)*u,0,Math.PI*2);g.fill()}
   }else{
     g.fillStyle='#b46bff';g.beginPath();g.moveTo(-18*u,-18*u);g.lineTo(18*u,-18*u);g.lineTo(4*u,-48*u);g.closePath();g.fill();
     g.fillStyle='#ffd84d';g.beginPath();g.arc(4*u,-48*u,5*u,0,Math.PI*2);g.fill();
@@ -4893,8 +5004,8 @@ function hxRenderChars(){
     c.appendChild(ic);
     if(lk)c.insertAdjacentHTML('beforeend','<span class="bdg lk">🔒 잠금</span>');
     else if(h.ready&&h.id===HX.hero)c.insertAdjacentHTML('beforeend','<span class="bdg">선택됨</span>');
-    c.insertAdjacentHTML('beforeend','<div class="nm">'+h.name+'</div><div class="lv">'+(h.ready?(lk?HX_UNLOCK_TXT:h.tag):'새 히어로 추가 예정')+'</div>');
-    if(lk)c.onclick=()=>hxLockHint();
+    c.insertAdjacentHTML('beforeend','<div class="nm">'+h.name+'</div><div class="lv">'+(h.ready?(lk?hxUnlockTxt(h.id):h.tag):'새 히어로 추가 예정')+'</div>');
+    if(lk)c.onclick=()=>hxLockHint(h.id);
     else if(h.ready)c.onclick=()=>{hxSelect(h.id);hxRenderChars();hxRenderDetail();hxPreviewRun()};
     box.appendChild(c);
   }
@@ -4918,7 +5029,7 @@ function heroOpenChar(from){
   HX.hero=hxSaved();
   try{localStorage.setItem(HX_SEL_KEY,HX.hero)}catch(e){}
   showOnly('heroChar');
-  $('heroCharSub').textContent='플레이 가능 '+hxReadyList().length+'명'+(hxIsLocked('electric')?' · 🔒 잠긴 히어로는 조건 달성 시 해금':' · 새 히어로가 계속 추가됩니다');
+  $('heroCharSub').textContent='플레이 가능 '+hxReadyList().length+'명'+(HERO_LIST.some(h=>h.ready&&hxIsLocked(h.id))?' · 🔒 잠긴 히어로는 조건 달성 시 해금':' · 새 히어로가 계속 추가됩니다');
   hxRenderChars();hxRenderDetail();hxApplySkillSet(HX.hero);hxPreviewRun();
 }
 function heroCharClose(){
@@ -5016,10 +5127,10 @@ document.addEventListener('keydown',e=>{
 },false);
 
 // ---- 잠금/해금 API ----
-window.__hx={locked:id=>hxIsLocked(id),unlocked:id=>hxUnlocked(id),text:HX_UNLOCK_TXT,playable:id=>hxPlayable(id),
-  key:HX_UNLOCK_KEY,hint:hxLockHint};
-window.__hxUnlock={boss:()=>hxUnlockNow(),unlock:()=>hxUnlockNow(),
-  reset:()=>{try{localStorage.removeItem(HX_UNLOCK_KEY)}catch(e){}},locked:id=>hxIsLocked(id),text:HX_UNLOCK_TXT};
+window.__hx={locked:id=>hxIsLocked(id),unlocked:id=>hxUnlocked(id),text:HX_UNLOCK_TXT,textFor:id=>hxUnlockTxt(id),playable:id=>hxPlayable(id),
+  key:HX_UNLOCK_KEY,keys:Object.keys(HX_UNLOCKS).reduce((o,k)=>(o[k]=HX_UNLOCKS[k].key,o),{}),hint:id=>hxLockHint(id),taClear:hxTaCleared,dev:hxDevMode};
+window.__hxUnlock={boss:()=>hxUnlockNow('electric'),unlock:(id)=>hxUnlockNow(id||'electric'),all:()=>{const r=[];for(const k in HX_UNLOCKS)if(hxUnlockNow(k))r.push(k);return r},
+  reset:(id)=>{id=id||'electric';const u=hxUnlockDef(id);if(!u)return false;try{localStorage.removeItem(u.key);localStorage.setItem(u.deny,'1')}catch(e){}return true},locked:id=>hxIsLocked(id),text:HX_UNLOCK_TXT,textFor:id=>hxUnlockTxt(id)};
 {const st=document.createElement('style');st.textContent='.hxchars .hxc.lock{opacity:.82;border-style:dashed;cursor:default}'
   +'.hxchars .hxc.lock:hover{transform:none;border-color:rgba(255,216,77,.5)}'
   +'.hxchars .hxc.lock canvas{filter:grayscale(1) brightness(.78)}'
@@ -5030,7 +5141,7 @@ window.__hxUnlock={boss:()=>hxUnlockNow(),unlock:()=>hxUnlockNow(),
   +'color:#fff;box-shadow:0 10px 30px -12px rgba(0,0,0,.9);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap;max-width:94vw}'
   +'.hxlocktoast.on{opacity:1;transform:translate(-50%,0)}'
   +'.hxlocktoast b{color:#fff27a}';document.head.appendChild(st)}
-try{if(hxIsLocked('electric')&&!hxPlayable(HX.hero))hxApplySkillSet('neon')}catch(e){}
+try{if(!hxPlayable(HX.hero))hxApplySkillSet('neon')}catch(e){}
 
 // 버튼 연결
 $('startBtn').onclick=heroOpenModes;
