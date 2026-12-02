@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>네온 서바이벌 - NEON SURVIVAL v13</title>
+<title>네온 서바이벌 - NEON SURVIVAL v14</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#07060f;color:#fff;
@@ -247,7 +247,7 @@ h1{font-size:clamp(34px,6.4vw,62px);font-weight:900;letter-spacing:-.01em;line-h
 
 <div class="ov show" id="title">
   <h1>네온 서바이벌</h1>
-  <div class="sub">Neon Survival · v13</div>
+  <div class="sub">Neon Survival · v14</div>
   <div class="box">
     <div class="hrow"><span class="ic"></span><span><b>이동</b> — <b class="m">WASD</b> / 방향키 · 모바일은 화면을 드래그</span></div>
     <div class="hrow k"><span class="ic"></span><span>영웅 <b class="y">네온 생존자</b>·<b class="y">네온 일렉트릭</b>의 기본 무기는 자동으로 발사됩니다. 움직이며 피하는 데 집중하세요.</span></div>
@@ -3704,6 +3704,7 @@ function hxRaiFor(p){
 }
 function hxSwapCtl(){
   if(!R||!RP||RP.length<2)return false;
+  if(R.diff!=='story')return false;                  // v14: 교대는 스토리 모드 전용 (무한·랜덤 무기·타임어택 불가)
   if(net.role==='host'&&conns.length)return false;   // 온라인 세션: 교대 불가
   if(net.role==='client')return false;
   if(R.diff==='vs')return false;
@@ -4984,16 +4985,29 @@ function hxOnlineSession(){
     if(n.role==='host'&&s.hostConn)return true;
     return false}catch(e){return false}
 }
+// v14: 교대(체인지)는 스토리 모드 전용. 버튼·Q 단축키·교대 함수 모두 이 조건을 통과해야만 동작한다.
+//   일반 모드(무한·랜덤 무기·타임어택 · 솔로/AI 동료/온라인 협동)에서는 절대 켜지지 않는다.
+//   새 스토리를 만들 때는 스토리 엔진이 window.__storyMissionOn()/__storyMissionCanSwap()을 노출하거나
+//   R.diff==='story'인 판을 열면 자동으로 켜진다. 일반 모드 분기는 여기에 추가하지 말 것.
+function hxStorySwapCtx(){
+  try{
+    if(window.__storyMissionOn&&__storyMissionOn())return true;      // 스토리 미션 엔진
+    if(window.__rsk&&__rsk.R&&__rsk.R.diff==='story')return true;   // 스토리 모드 판
+  }catch(e){}
+  return false;
+}
 function hxSwapActive(){
+  if(!hxStorySwapCtx())return false;                                // 스토리 모드가 아니면 교대 불가
   if(window.__storyMissionOn&&__storyMissionOn())return !!(window.__storyMissionCanSwap&&__storyMissionCanSwap());
   try{if(typeof state!=='undefined'&&state==='raid'&&window.__rsk&&__rsk.R&&__rsk.RP&&__rsk.RP.length>1){
     const n=window.__rsk.net;
     if(n&&(n.role==='client'||n.role==='host'))return false; // 온라인 세션: 교대 불가
-    return !!__rsk.R.heroesV;
+    return true;
   }}catch(e){}
   return false;
 }
 function hxSwapDo(){
+  if(!hxSwapActive())return false;                                  // 스토리 모드가 아니면 Q·버튼 모두 무시
   if(window.__storyMissionCanSwap&&__storyMissionCanSwap())return __storyMissionSwap();
   try{return window.__raidSwapCtl?__raidSwapCtl():false}catch(e){return false}
 }
