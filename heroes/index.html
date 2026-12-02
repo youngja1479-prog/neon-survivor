@@ -3693,7 +3693,8 @@ $('rBackBtn').onclick=()=>{if(window.__hxLobbyBack)window.__hxLobbyBack();else{c
 $('rEndLobbyBtn').onclick=()=>{$('raidEnd').classList.remove('show');endShown='';const wasHost=R&&R.host;endRaid();
   if(wasHost&&(net.role==='host'||net.role==='offline')){lobby.players=lobby.players.filter(p=>p.id==='p0'||conns.some(c=>c.pid===p.id));showOv('raidLobby');syncLobby()}else if(net.role==='client'&&hostConn&&hostConn.open){showOv('raidLobby');renderLobby()}else openLobby()};
 $('rEndMenuBtn').onclick=()=>{$('raidEnd').classList.remove('show');endShown='';endRaid();cleanupNet();showOv(null);toTitle()};
-// ---------- 플레이어 ↔ AI 동료 실시간 교대 (오프라인 AI 전용 · 쿨타임 없음) ----------
+// ---------- 플레이어 ↔ AI 동료 실시간 교대 (v14: 스토리 모드 전용 · 쿨타임 없음) ----------
+//   아래 hxSwapCtl·hxSwapActive·hxSwapDo 모두 R.diff==='story'(또는 스토리 미션 훅)일 때만 동작한다.
 function hxRaiFor(p){
   const _HF=lobby.heroes&&window.HX_HEROES?window.HX_HEROES[p.hero||'neon']:null;
   const SK=window.__skill&&__skill.SKILLS?Object.keys(__skill.SKILLS).filter(id=>!SUB_W.has(id)):[];
