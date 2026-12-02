@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>네온 서바이벌 - NEON SURVIVAL v11</title>
+<title>네온 서바이벌 - NEON SURVIVAL v12</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#07060f;color:#fff;
@@ -522,38 +522,21 @@ const isHard=()=>gameMode==='hard';const UPD=()=>isCrazy()?1:(state==='raid'?1.3
 const SPWN=1.7; // v2 난이도: 생성 속도·생성량 +31% (v1: 1.3)
 const isCrazy=()=>gameMode==='crazy';const giftR=()=>{const r=window.__raid&&window.__raid.R;return (state==='raid'&&r&&r.diff==='gift')?r:null}; // v138 레이드 제작자의 선물
 const rCz=()=>{const r=window.__raid&&window.__raid.R;return !!(state==='raid'&&r&&r.crazy)}; // v107 레이드 크레이지(스토리 흐름 + 강화)
-// ================== v6 신규 모드: ⏱ 타임어택 · 🏰 코어 방어전 ==================
-const HM={ta:{name:'타임어택',col:'#ff8c3a'},core:{name:'코어 방어전',col:'#7dff6b'}};
+// ================== v6 신규 모드: ⏱ 타임어택 ================== (v12: 🏰 코어 방어전 삭제)
+const HM={ta:{name:'타임어택',col:'#ff8c3a'}};
 const HM_TA_LIMIT=120, HM_TA_WAVES=[90,130,170,210,250], HM_TA_BOSS_HP=5600;
-const HM_CORE_HP=2800, HM_CORE_WAVE_T=[0,18,36,54,72], HM_CORE_BOSS=92, HM_CORE_BOSS_HP=6500;
-// v7 코어 방어전 리밸런싱: 코어 오라 버프(반경 안에 있으면 공격력 +25% · 공속/쿨감 +15%) · 코어 저격 러셔
-const HM_AURA_R=280, HM_AURA_DMG=1.25, HM_AURA_CD=0.85;
-const HM_RUSH_DMG=170, HM_RUSH_EVERY=13, HM_RUSH_WAVE_N=[0,2,3,4,5,6];
-function isCore(){return gameMode==='core'}
-function isHm(){return !!(G&&G.hm)}
-let coreFlash=0;
-// v7 코어 오라: 코어 반경 안에 서 있으면 공격력·공속 버프가 켜진다(코어를 지킬 이유)
-function coreAuraOn(){
-  if(!isCore()||state!=='play'||!G||!G.core||G.core.hp<=0||!P||P.down||P.dead)return false;
-  const dx=P.x-G.core.x,dy=P.y-G.core.y;return dx*dx+dy*dy<=HM_AURA_R*HM_AURA_R}
-function coreAuraK(){return coreAuraOn()?HM_AURA_DMG:1}
-function coreAuraCd(){return coreAuraOn()?HM_AURA_CD:1}
 // 모드 시작 상태 초기화 (newGame 안에서 호출)
 function hmInit(){
   const m=window.HX_HM;window.HX_HM=null;if(!m||!HM[m])return;
-  G.hm=m;G.hmWave=1;G.hmK0=0;G.hmNeed=0;G.hmBoss=0;G.hmDone=0;G.hmFail='';G.hmClear=0;G.hmCoreDead=0;
+  G.hm=m;G.hmWave=1;G.hmK0=0;G.hmNeed=0;G.hmBoss=0;G.hmDone=0;G.hmFail='';G.hmClear=0;
   G.bossSpawned=true;G.nextBoss=1e9;
   if(m==='ta'){
     G.hmLimit=HM_TA_LIMIT;G.hmNeed=HM_TA_WAVES[0];
     G.xp=Math.round(G.need*0.55); // 초반 레벨업 템포
-  }else{
-    G.hmLimit=0;
-    G.core={x:0,y:0,r:76,hp:HM_CORE_HP,maxHp:HM_CORE_HP,flash:0,rot:0};G.rusherT=9;
-    P.x=0;P.y=250;P.down=false;P.dead=false;P.revT=0;P.inv=1.2;
   }
 }
 function hmRing(n,col){
-  const core=(G.hm==='core'&&G.core)?G.core:null,an=core||P;const v=viewHalf();
+  const an=P;const v=viewHalf();
   const d=Math.hypot(v.w,v.h)+60;
   for(let i=0;i<n;i++){const a=i/n*TAU+rand(-0.09,0.09),r=d+rand(0,170);
     const ty=(i%7===0)?'charger':pickType();
@@ -563,45 +546,18 @@ function hmRing(n,col){
 }
 function hmSpawnBoss(){
   if(!G||!G.hm||G.hmBoss||G.hmDone)return;G.hmBoss=1;
-  const core=(G.hm==='core'),an=(core&&G.core)?G.core:P;
-  const a=rand(0,TAU),d=core?600:660,maxr=WH-260;
+  const an=P;
+  const a=rand(0,TAU),d=660,maxr=WH-260;
   const bx=clamp(an.x+Math.cos(a)*d,-maxr,maxr),by=clamp(an.y+Math.sin(a)*d,-maxr,maxr);
   const b=spawnEnemy('boss',bx,by);
-  b.hp=b.maxHp=core?HM_CORE_BOSS_HP:HM_TA_BOSS_HP;b.r=Math.max(b.r||0,112);G.boss=b;
-  if(core){ // 최종 보스전은 코어 앞 1:1 — 몰려 있던 잡몹을 정리하고 시작
-    for(const e of enemies){if(e.type==='boss')continue;e.dead=true;if(e.x!=null)dropGem(e.x,e.y,e.xp||1)}
-    enemies=enemies.filter(e=>!e.dead);G.elite=null;
-    rings.push({x:b.x,y:b.y,r:0,max:900,t:0,dur:0.9,c:'#ff2e63'});burst(b.x,b.y,'#ff2e63',70,420,1.1,5);
-  }
-  showBanner(core?'⚠ 최종 보스! 코어를 지켜라 ⚠':'🔥 최종 보스! 처치하면 클리어 🔥','#ff2e63');S.boss();shake=Math.max(shake,14);
+  b.hp=b.maxHp=HM_TA_BOSS_HP;b.r=Math.max(b.r||0,112);G.boss=b;
+  showBanner('🔥 최종 보스! 처치하면 클리어 🔥','#ff2e63');S.boss();shake=Math.max(shake,14);
 }
 function hmWin(){if(!G||!G.hm||G.hmDone)return;G.hmDone=1;G.hmClear=1;G.victory=true;openVictory()}
 function hmFail(kind){if(!G||!G.hm||G.hmDone)return;G.hmDone=1;if(kind)G.hmFail=kind;openGameOver()}
-function hmCoreBreak(){
-  if(!G||!G.hm||G.hmDone)return;G.hmDone=1;G.hmCoreDead=1;
-  const c=G.core;if(c){burst(c.x,c.y,'#7dff6b',90,420,1.2,5);burst(c.x,c.y,'#ff4d6d',60,360,1,4)}
-  addShake(26);S.boom();if(S.boss)S.boss();showBanner('코어가 파괴되었다!','#ff4d6d');
-  state='dying';G.dyingT=1.5;
-}
-function hurtCore(d){
-  const c=G&&G.core;if(!c||c.hp<=0||!isCore()||state!=='play')return;
-  d=Math.max(1,Math.round(d));c.hp=Math.max(0,c.hp-d);c.calm=0;c.flash=0.22;coreFlash=0.55;addShake(Math.min(15,4+d*0.35));S.hurt();
-  dmgText(c.x+rand(-26,26),c.y-c.r-6,d,'#ff8c3c',16);
-  if(c.hp<=0)hmCoreBreak();
-}
-function hmDown(){P.down=true;P.dead=true;P.hp=0;P.inv=999;P.revT=7;burst(P.x,P.y,'#4df3ff',60,320,1,4);addShake(14);S.boom();showBanner('7초 후 코어에서 부활!','#4df3ff')}
-function hmRevive(){const c=G.core,a=rand(0,TAU);P.x=c?c.x+Math.cos(a)*170:0;P.y=c?c.y+Math.sin(a)*170:170;P.hp=P.maxHp;P.inv=2.6;P.down=false;P.dead=false;P.revT=0;burst(P.x,P.y,'#7dff6b',40,280,0.7,4);showBanner('부활!','#7dff6b');S.level()}
-// v7 코어 저격 러셔 소환: 화면 밖에서 코어를 향해 직진, 코어에 닿으면 큰 피해를 주고 자폭
-function hmRushSpawn(n){
-  if(!isCore()||!G||!G.core||G.core.hp<=0)return;const c=G.core,v=viewHalf(),d=Math.hypot(v.w,v.h)+rand(140,280);
-  for(let i=0;i<n;i++){const a=rand(0,TAU);
-    const x=clamp(c.x+Math.cos(a)*d,-WH+40,WH-40),y=clamp(c.y+Math.sin(a)*d,-WH+40,WH-40);
-    const e=spawnEnemy('rusher',x,y);if(e){e.aim='core';e.spd*=rand(0.92,1.08)}}
-}
 // 모드 진행 (솔로 로컬 진행)
 function hmTick(dt){
   if(!G||!G.hm||G.hmDone)return;
-  if(G.hm==='core'&&P.down){if(P.revT>0){P.revT-=dt;if(P.revT<=0)hmRevive()}return}
   if(G.hm==='ta'){
     if(G.t>=G.hmLimit){hmFail('time');return}
     if(G.hmBoss)return;
@@ -612,53 +568,8 @@ function hmTick(dt){
     }
     return;
   }
-  const c=G.core;if(!c)return;
-  c.rot+=dt*2.4;c.flash=Math.max(0,c.flash-dt);
-  if(c.hp<=0){hmCoreBreak();return}
-  // v7: 자가수리 제거 — 한 번 맞은 코어 피해가 그대로 누적된다
-  while(G.hmWave<HM_CORE_WAVE_T.length&&G.t>=HM_CORE_WAVE_T[G.hmWave]){
-    G.hmWave++;hmRing(8+3*G.hmWave,'#7dff6b');showBanner('WAVE '+G.hmWave+' / '+HM_CORE_WAVE_T.length,'#7dff6b');S.level();
-    hmRushSpawn(HM_RUSH_WAVE_N[G.hmWave]||2); // v7: 웨이브마다 코어 저격 러셔가 합류
-  }
-  if(!G.hmBoss&&G.t>=HM_CORE_BOSS)hmSpawnBoss();
-  if(!G.hmBoss){G.rusherT=(G.rusherT===undefined?9:G.rusherT)-dt; // v7: 웨이브 사이에도 꾸준히 러셔가 코어를 노린다
-    if(G.rusherT<=0){G.rusherT=HM_RUSH_EVERY;hmRushSpawn(1+(G.t>60&&Math.random()<0.5?1:0))}}
 }
-// 코어 그리기 (월드 좌표)
-function drawCore(){
-  if(!isCore()||!G||!G.core)return;const c=G.core,ok=c.hp>0,p=Math.max(0,c.hp/Math.max(1,c.maxHp)),low=p<0.3,fl=c.flash>0;
-  const col=ok?(low?'#ff4d6d':'#7dff6b'):'#666';
-  ctx.save();ctx.translate(c.x,c.y);
-  // v7 코어 오라: 반경 HM_AURA_R 안에 서 있으면 버프, 활성 시 더 밝게 (지켜야 할 이유를 눈으로 보이게)
-  {const au=coreAuraOn(),ap=0.5+0.5*Math.sin((G.t||0)*2.2);
-   ctx.save();ctx.beginPath();ctx.arc(0,0,HM_AURA_R,0,TAU);
-   ctx.strokeStyle=au?`rgba(125,255,107,${(0.5+0.28*ap).toFixed(3)})`:'rgba(125,255,107,0.13)';
-   ctx.lineWidth=au?3.5:2;ctx.setLineDash([20,16]);ctx.lineDashOffset=-(G.t||0)*26;
-   if(au){ctx.shadowColor='#7dff6b';ctx.shadowBlur=16}
-   ctx.stroke();ctx.setLineDash([]);ctx.shadowBlur=0;
-   if(au){const ag=ctx.createRadialGradient(0,0,HM_AURA_R*0.5,0,0,HM_AURA_R);
-     ag.addColorStop(0,'rgba(125,255,107,0)');ag.addColorStop(1,`rgba(125,255,107,${(0.09+0.05*ap).toFixed(3)})`);
-     ctx.fillStyle=ag;ctx.beginPath();ctx.arc(0,0,HM_AURA_R,0,TAU);ctx.fill()}
-   ctx.restore()}
-  const g=ctx.createRadialGradient(0,0,c.r*0.2,0,0,c.r*2.1);
-  g.addColorStop(0,fl?'rgba(255,255,255,.5)':(ok?'rgba(125,255,107,.28)':'rgba(120,120,120,.16)'));
-  g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,c.r*2.1,0,TAU);ctx.fill();
-  ctx.save();ctx.rotate(c.rot*0.35);
-  ctx.beginPath();for(let i=0;i<6;i++){const a=i/6*TAU+Math.PI/6;ctx.lineTo(Math.cos(a)*c.r,Math.sin(a)*c.r)}ctx.closePath();
-  ctx.fillStyle=fl?'#fff6e0':'rgba(12,36,20,.94)';ctx.fill();
-  ctx.strokeStyle=col;ctx.lineWidth=5;ctx.shadowColor=col;ctx.shadowBlur=fl?34:18;ctx.stroke();ctx.shadowBlur=0;
-  ctx.restore();
-  ctx.fillStyle=ok?`rgba(125,255,107,${(0.5+0.32*Math.sin((G.t||0)*3.1)).toFixed(3)})`:'#4a4a4a';
-  ctx.beginPath();ctx.moveTo(0,-c.r*0.66*p-8);ctx.lineTo(c.r*0.3,0);ctx.lineTo(0,c.r*0.66*p+8);ctx.lineTo(-c.r*0.3,0);ctx.closePath();ctx.fill();
-  ctx.strokeStyle=ok?'rgba(180,255,170,.55)':'rgba(140,140,140,.4)';ctx.lineWidth=3;ctx.setLineDash([16,12]);
-  ctx.beginPath();ctx.arc(0,0,c.r*1.3,c.rot,c.rot+TAU*0.8);ctx.stroke();ctx.setLineDash([]);
-  ctx.restore();
-  const bw=c.r*2.4,bh=11;
-  ctx.fillStyle='#000a';ctx.fillRect(c.x-bw/2,c.y-c.r-26,bw,bh);
-  ctx.fillStyle=col;ctx.fillRect(c.x-bw/2,c.y-c.r-26,bw*p,bh);
-  ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=1.2;ctx.strokeRect(c.x-bw/2,c.y-c.r-26,bw,bh);
-}
-// v7 화면 밖 보스 방향 화살표 — 솔로·무한·랜덤무기·타임어택·코어·스토리/레이드 등 모든 보스전 공통
+// v7 화면 밖 보스 방향 화살표 — 솔로·무한·랜덤무기·타임어택·스토리/레이드 등 모든 보스전 공통
 function bossArrowTarget(){
   const R=window.__raid&&window.__raid.R;
   if(R&&R.boss&&!R.boss.dead&&(R.boss.hp===undefined||R.boss.hp>0))return R.boss;
@@ -690,8 +601,6 @@ function drawBossArrow(){
 // 모드 HUD (화면 좌표)
 function drawHmHUD(){
   if(!G||!G.hm)return;const S=W<560?0.9:1;
-  if(coreFlash>0){const a=Math.min(.52,coreFlash*.7);const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.32,W/2,H/2,Math.max(W,H)*0.72);
-    g.addColorStop(0,'rgba(255,60,60,0)');g.addColorStop(1,`rgba(255,40,60,${a.toFixed(3)})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
   const tfs=W<520?21:28,y0=Math.max(15+(tfs+13)+8,(window.__slotB||0)+12); // 무기 아이콘과 겹치지 않게
   if(G.hm==='ta'){
     const rem=Math.max(0,G.hmLimit-G.t),got=G.hmBoss?0:Math.min(G.hmNeed,G.kills-G.hmK0);
@@ -706,32 +615,6 @@ function drawHmHUD(){
     if(rem<=30&&!G.hmDone){const a=0.09+0.05*Math.sin((G.t||0)*7);ctx.fillStyle=`rgba(255,60,80,${a.toFixed(3)})`;ctx.fillRect(0,0,W,H)}
     return;
   }
-  const c=G.core;if(!c)return;
-  const p=Math.max(0,c.hp/Math.max(1,c.maxHp)),bw=Math.min(270,W*(W<520?0.58:0.34)),bx=12,by=Math.max(56,(window.__slotB||0)+26),bh=15;
-  const lab=(G.hmBoss?'FINAL':'WAVE '+G.hmWave+' / '+HM_CORE_WAVE_T.length)+' · 🏰 코어 방어';
-  plate(bx-7,by-19,bw+14,42,10,'rgba(8,6,22,.74)','rgba(125,255,107,.32)');
-  ctx.textBaseline='middle';ctx.font=fnt(800,10.5*S);ctx.textAlign='left';ctx.fillStyle=G.hmBoss?'#ff8fa8':'#9dffb0';ctx.fillText(lab,bx+1,by-8);
-  ctx.fillStyle='#000a';roundRect(bx,by,bw,bh,7);ctx.fill();
-  ctx.fillStyle=p<0.3?'#ff4d6d':'#7dff6b';roundRect(bx,by,Math.max(0,bw*p),bh,7);ctx.fill();
-  ctx.strokeStyle='rgba(125,255,107,.55)';ctx.lineWidth=1.2;roundRect(bx,by,bw,bh,7);ctx.stroke();
-  ctx.fillStyle='#fff';ctx.font=fnt(800,10.5*S);ctx.textAlign='center';ctx.fillText('코어 '+Math.ceil(c.hp)+' / '+c.maxHp,bx+bw/2,by+bh/2+0.5);
-  // v7 코어 오라 버프 표시: 반경 안이면 초록으로 켜지고, 밖이면 잠금처럼 어둡게
-  {const au=coreAuraOn(),lbl=au?'코어 버프 공격력 +25% · 공속/쿨감 +15%':'코어 반경 밖 — 버프 없음';
-   ctx.font=fnt(800,10*S);const tw=ctx.measureText(lbl).width,cy2=by+bh+10;
-   plate(bx-7,cy2-9.5,tw+16,19,9,au?'rgba(16,58,26,.80)':'rgba(8,6,22,.62)',au?'rgba(125,255,107,.8)':'rgba(150,170,160,.20)');
-   ctx.textAlign='left';ctx.textBaseline='middle';
-   ctx.fillStyle=au?`rgba(178,255,190,${(0.86+0.14*Math.sin((G.t||0)*5)).toFixed(3)})`:'rgba(160,176,168,.7)';
-   ctx.fillText(lbl,bx+1,cy2+0.5);ctx.textBaseline='alphabetic'}
-  ctx.textAlign='left';ctx.textBaseline='alphabetic';
-  if(P&&P.down){ctx.font=fnt(900,Math.min(40,W/14));ctx.fillStyle='#4df3ff';ctx.textAlign='center';ctx.fillText(Math.ceil(Math.max(0,P.revT))+'초 후 부활',W/2,H*0.42);
-    ctx.font=fnt(800,16);ctx.fillStyle='#cfd3ff';ctx.fillText('코어를 지켜라!',W/2,H*0.42+34)}
-  if(c.hp>0&&!(P&&P.down)){const tx=W/2+(c.x-camX)*VS,ty=H/2+(c.y-camY)*VS,pad=c.r*VS;
-    if(tx<-pad||tx>W+pad||ty<-pad||ty>H+pad){const dx=tx-W/2,dy=ty-H/2,l0=Math.hypot(dx,dy)||1,ux=dx/l0,uy=dy/l0,iL=40,iR=W-40,iT=80,iB=H-46;
-      let k=1e9;if(ux>0)k=Math.min(k,(iR-W/2)/ux);if(ux<0)k=Math.min(k,(iL-W/2)/ux);if(uy>0)k=Math.min(k,(iB-H/2)/uy);if(uy<0)k=Math.min(k,(iT-H/2)/uy);
-      const ax=W/2+ux*k,ay=H/2+uy*k,hit=c.flash>0||p<0.3,col=(hit&&Math.sin(performance.now()/90)>0)?'#ff4d6d':'#7dff6b';
-      ctx.save();ctx.translate(ax,ay);ctx.globalAlpha=.92;ctx.fillStyle='#000a';ctx.beginPath();ctx.arc(0,0,18,0,TAU);ctx.fill();
-      ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=col;ctx.font=fnt(900,10);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('코어',0,0.5);
-      ctx.rotate(Math.atan2(uy,ux));ctx.beginPath();ctx.moveTo(28,0);ctx.lineTo(20,-7);ctx.lineTo(20,7);ctx.closePath();ctx.fill();ctx.restore();ctx.textBaseline='alphabetic'}}
 }
 const isTower=()=>gameMode==='tower';const soloEasy=()=>(gameMode==='normal'||gameMode==='hard'||gameMode==='warrior')&&!(window.__raid&&window.__raid.R)&&state!=='raid';
 const CRAZY_T0=600; // ~10분 경과 스폰/난이도
@@ -826,8 +709,6 @@ const ETYPES={
   // v137 신규: 자폭형 「뇌관충」 — 접근 후 1.5초 점멸 경고 → 폭발(주변 적까지 휘말림)
   // v2 난이도: 잡몹 체력·피해 +30%, 보스 +40%
   bomber:{r:15,hp:31,spd:58,dmg:10,xp:3,color:'#ff5a1f',kb:0.9},
-  // v7 코어 방어전 전용: 코어 저격 러셔(주황·적색 마름모) — 플레이어를 무시하고 코어로 직진, 접촉 시 큰 피해
-  rusher:{r:15,hp:48,spd:118,dmg:26,xp:5,color:'#ff3d1f',kb:0.45},
 };
 const BOMB_TRIG=130, BOMB_FUSE=1.5, BOMB_R=150, BOMB_CHAIN=0.3; // v137 뇌관충: 폭발 트리거 거리 · 도화선 시간 · 폭발 반경 · 연쇄 도화선
 
@@ -860,7 +741,6 @@ function buildSprites(){
       else if(k==='brute'){for(let i=0;i<6;i++){const a=i/6*TAU+Math.PI/6;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath()}
       else if(k==='spitter'){g.arc(0,0,r,0,TAU)}
       else if(k==='charger'){g.moveTo(r*1.2,0);g.lineTo(-r*0.8,r*0.9);g.lineTo(-r*0.4,0);g.lineTo(-r*0.8,-r*0.9);g.closePath()}
-      else if(k==='rusher'){g.moveTo(r*1.45,0);g.lineTo(-r*0.35,r*1.05);g.lineTo(-r*1.0,0);g.lineTo(-r*0.35,-r*1.05);g.closePath()} // v7 러셔: 찌그러진 마름모(코어 쪽으로 뾰족한 창)
       else if(k==='splitter'){g.moveTo(0,-r*1.15);g.lineTo(r*1.05,0);g.lineTo(0,r*1.15);g.lineTo(-r*1.05,0);g.closePath()}
       else if(k==='shard'){g.moveTo(0,-r*1.2);g.lineTo(r*1.0,r*0.8);g.lineTo(-r*1.0,r*0.8);g.closePath()}
       else if(k==='bomber'){for(let i=0;i<8;i++){const a=i/8*TAU+TAU/16;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath()} // v137 팔각형 몸통(보라 육각형·주황 화살·초록 원과 구분)
@@ -964,8 +844,8 @@ function saveTips(){try{localStorage.setItem('neonSurvivorTips',JSON.stringify(t
 // 장식(바닥 무늬)
 const decor=[];for(let i=0;i<700;i++)decor.push({x:rand(-WH,WH),y:rand(-WH,WH),r:rand(1,3.5),c:Math.random()<0.5?'#2a2260':'#1d3a5a',k:Math.random()<0.15?1:0});
 
-function tdPickAim(type){if(isCore()){if(type==='boss')return 'core';return Math.random()<0.78?'core':'player'}if(type==='boss')return 'tower';return Math.random()<(state==='raid'?0.70:0.60)?'tower':'player'}
-function tdAim(e){if(isCore()){const c=(G&&G.core&&G.core.hp>0)?G.core:null;if(!c)return P;return (e&&e.aim==='player')?P:c}return (isTower()&&e&&e.aim==='tower'&&G.tower&&G.tower.hp>0)?G.tower:P}
+function tdPickAim(type){if(type==='boss')return 'tower';return Math.random()<(state==='raid'?0.70:0.60)?'tower':'player'}
+function tdAim(e){return (isTower()&&e&&e.aim==='tower'&&G.tower&&G.tower.hp>0)?G.tower:P}
 function tdInit(){G.tower={x:0,y:0,r:80,hp:3000,maxHp:3000,cd:0,pulse:0,rot:0,flash:0,up:{atk:0,spd:0,rng:0,hp:0,reg:0,pls:0}};G.cores=0;P.x=0;P.y=230;P.down=false;P.revT=0;P.dead=false;tdEnsureUI()}
 const TD_UP={atk:{n:'공격력',ds:'타워 탄환 피해 +22%',max:8,base:8},spd:{n:'연사',ds:'타워 공격 속도 +12%',max:6,base:10},rng:{n:'사거리',ds:'타워 사거리 +50',max:6,base:10},hp:{n:'내구',ds:'최대 체력 +700, 즉시 회복',max:8,base:12},reg:{n:'재생',ds:'체력 재생 +0.8/초',max:6,base:10},pls:{n:'펄스',ds:'펄스 범위·피해 강화',max:6,base:10}};
 function tdUpLv(k){return (G.tower&&G.tower.up&&G.tower.up[k])||0}
@@ -1049,7 +929,6 @@ function newGame(){
   enemies=[];projs=[];ebullets=[];gems=[];pickups=[];mines=[];parts=[];texts=[];rings=[];zaps=[];beams=[];meteors=[];shake=0;quakeT=0;hurtFlash=0;banner=null;
   if(isRandWep())G.rwNext=RW_INT;
   if(G.hm==='ta'){hmRing(12,'#ff8c3a');showBanner('⏱ 타임어택! 2분 안에 5웨이브 + 최종 보스','#ff8c3a')}
-  else if(G.hm==='core'){hmRing(14,'#7dff6b');showBanner('🏰 코어 방어전! 코어 반경 안에서 싸우면 버프','#7dff6b')}
   else if(isTower()){tdInit();showBanner('중앙의 타워를 지켜라!','#7dff6b')}else showBanner(isCrazy()?'크레이지! 만렙 풀로드 · 보스 즉시 출현!':'살아남아라! 보석을 모아 레벨 업!',isCrazy()?'#ff00e5':'#4df3ff');
   if(tipSave.loops<5&&!isCrazy())queueTip('loop');
 }
@@ -1057,7 +936,7 @@ function xpNeed(L){return Math.floor(3+(L-1)*2.6+Math.pow(L-1,1.9)*0.35)}
 const CRAZY_LV0=100; // 크레이지: 캐릭터 Lv100 시작(상한 없음), 필요 경험치는 (레벨-99) 기준 곡선
 const lvNeed=L=>xpNeed(L); // 크레이지도 일반 모드 곡선 (Lv100→101부터)
 const pl=k=>P.passives[k]||0;const armK=()=>{const l=pl('armor');return l<=10?1-0.07*l:Math.max(0.25,0.3-0.01*(l-10))}; // v110 Lv11~15 방어 완만(최대 75% 감소)
-const spdMul=()=>1+0.08*pl('speed')+0.04*((P&&P.bSpd)||0)+((P&&P.chgT>0)?0.25:0)+((P&&P.boT>0)?0.2:0), cdMul=()=>Math.max(0.4,Math.pow(0.93,pl('haste')))*coreAuraCd(), dmgMul=()=>(1+0.1*pl('power')+0.05*((P&&P.bDmg)||0)+((P&&P.chgT>0)?0.6:0))*coreAuraK()*((P&&P.boT>0)?1.5:1), areaMul=()=>(1+0.1*pl('area'))*((P&&P.boT>0)?1.4:1), pickR=()=>110*(1+0.3*pl('magnet'))*(G&&G.ev&&G.ev.k==='magnet'?3:1); // 네온 서바이벌: 보너스 카드(공격력·이동속도) 반영 · v7 코어 오라 버프 반영
+const spdMul=()=>1+0.08*pl('speed')+0.04*((P&&P.bSpd)||0)+((P&&P.chgT>0)?0.25:0)+((P&&P.boT>0)?0.2:0), cdMul=()=>Math.max(0.4,Math.pow(0.93,pl('haste'))), dmgMul=()=>(1+0.1*pl('power')+0.05*((P&&P.bDmg)||0)+((P&&P.chgT>0)?0.6:0))*((P&&P.boT>0)?1.5:1), areaMul=()=>(1+0.1*pl('area'))*((P&&P.boT>0)?1.4:1), pickR=()=>110*(1+0.3*pl('magnet'))*(G&&G.ev&&G.ev.k==='magnet'?3:1); // 네온 서바이벌: 보너스 카드(공격력·이동속도) 반영
 function wstat(id){const l=P.weapons[id];return l?WEAPONS[id].lv[l-1]:null}
 
 // ================== 공간 분할 그리드 ==================
@@ -1090,7 +969,7 @@ function spawnEnemy(type,x,y){
     if(st>=2){e.hp*=1.3;e.maxHp*=1.3;e.dmg*=1.2;e.spd*=1.15}e.spd*=1.1}}
   if(soloEasy()){e.hp*=0.8;e.maxHp*=0.8;e.dmg*=0.8} // v65/66 솔로 일반·하드·전사 난이도 완화
   if(isTower()&&state!=='raid'){e.hp*=1.25;e.maxHp*=1.25;e.dmg*=1.2} // v101 솔로 TD 강화
-  if(isTower()||isCore())e.aim=tdPickAim(type);enemies.push(e);return e;
+  if(isTower())e.aim=tdPickAim(type);enemies.push(e);return e;
 }
 let NOSP=[];function noSpAt(x,y){NOSP=NOSP.filter(z=>z.g===G&&G.t<z.until);for(const z of NOSP)if((x-z.x)**2+(y-z.y)**2<z.r*z.r)return true;return false}
 // v135 스폰 겹침 수정: 기준 대상(플레이어·타워·레이드 전원)과의 거리를 확인하고, 벽에 눌려도 안전거리를 지킨다
@@ -1099,7 +978,7 @@ function spawnAnchors(around){ // 스폰 기준 대상 목록
   const out=[];const add=o=>{if(o&&!o.dead&&isFinite(o.x)&&isFinite(o.y)&&out.indexOf(o)<0)out.push(o)};
   const _rp=(typeof window!=='undefined'&&window.__raid&&window.__raid.RP)||null; // v136: IIFE 내부 RP를 전역에서 직접 참조하면 ReferenceError → window.__raid로 안전 접근
   if(state==='raid'&&_rp&&_rp.length){for(const p of _rp)if(!p.dead)add(p);if(G&&G.tower&&G.tower.hp>0)add(G.tower)}
-  else{if(around)add(around);else add(P);if(isTower()&&G&&G.tower&&G.tower.hp>0)add(G.tower);if(isCore()&&G&&G.core&&G.core.hp>0)add(G.core)}
+  else{if(around)add(around);else add(P);if(isTower()&&G&&G.tower&&G.tower.hp>0)add(G.tower)}
   if(!out.length)add(P);
   return out;
 }
@@ -1165,11 +1044,11 @@ function extraSpawn(dt,rate,cap,around){
 }
 function spawner(dt){
   const t=G.t;const st=diffT();const hm=isHard()?1.55:1;const tdRush=isTower()&&t>=300;const midRush=(gameMode==='normal'||gameMode==='hard')&&t>=(window.HEROES?110:180)&&!G.hm; // v99 일반 3분 후 (혼자 클리어 가능하게)
-  const rate=(0.8+st*0.012+Math.pow(st/60,2)*0.3)*hm*UPD()*(isCrazy()?2:1)*(soloEasy()?0.85:1)*(window.HEROES?2.0:1)*(isTower()?1.1:1)*(tdRush?4.2+(t-300)/32:1)*SPWN*(midRush?(isHard()?1.5:1.7):1)*(G.hm==='ta'?1.6:G.hm==='core'?1.15:1);
+  const rate=(0.8+st*0.012+Math.pow(st/60,2)*0.3)*hm*UPD()*(isCrazy()?2:1)*(soloEasy()?0.85:1)*(window.HEROES?2.0:1)*(isTower()?1.1:1)*(tdRush?4.2+(t-300)/32:1)*SPWN*(midRush?(isHard()?1.5:1.7):1)*(G.hm==='ta'?1.6:1);
   const cap=Math.round(Math.min(isTower()?(tdRush?380:260):isHard()?640:520,(isTower()?30:isHard()?46:30)+st*(isTower()?0.7:isHard()?1.3:1.0)+(tdRush?120+(t-300)*0.6:0))*SPWN*(midRush?(isHard()?1.15:1.2):1)*(window.HEROES?1.3:1));
   G.spawnAcc+=rate*dt*(magnetStorm()?1.5:1);
   while(G.spawnAcc>=1){G.spawnAcc-=1;if(enemies.length>=cap)continue;
-    const type=pickType();const p=offscreenPos((isCore()&&G.core)?G.core:null);
+    const type=pickType();const p=offscreenPos();
     // 가끔 무리 지어 등장
     if(type==='grunt'&&Math.random()<Math.min(isHard()?0.4:(tdRush?0.45:0.25),st/(isHard()?380:600))){const n=(isHard()?7:5)*(isCrazy()?2:1)*(tdRush?2:1);for(let i=0;i<n;i++){const q=spJitter(p.x,p.y);spawnEnemy('grunt',q.x,q.y)}}
     else{spawnEnemy(type,p.x,p.y);if(isCrazy()){const q=spJitter(p.x,p.y);spawnEnemy(type,q.x,q.y)}}}
@@ -1261,7 +1140,7 @@ const EVINFO={
   magnet:{name:'자석 폭풍',ico:'🧲',col:'#4dc3ff',dur:20,end:'자기장이 잠잠해졌다'}};
 const blackout=()=>!!(G.ev&&G.ev.k==='blackout');
 const magnetStorm=()=>!!(G.ev&&G.ev.k==='magnet');
-const gemMul=()=>{const b=blackout()?2:magnetStorm()?1.75:1;return b*((G&&G.hm==='ta')?1.7:(G&&G.hm==='core')?1.5:1)};
+const gemMul=()=>{const b=blackout()?2:magnetStorm()?1.75:1;return b*((G&&G.hm==='ta')?1.7:1)};
 const XP_DIE_T0=420,XP_DIE_T1=480; // 7:00–8:00 경험치 사망
 const noXpWindow=()=>false; // 경험치 사망 삭제(v92)
 function tickXpDie(dt){}
@@ -1445,7 +1324,7 @@ function hurtPlayer(d){
   burst(P.x,P.y,'#ff4d6d',10,160,0.4,3);
   if(P.hp<=0){P.hp=0;die()}
 }
-function die(){if(isCore()&&G&&G.hm&&!G.hmDone){hmDown();return}if(isTower()&&!(G&&G.tdFail)){tdDown();return}state='dying';G.dyingT=1.6;burst(P.x,P.y,'#4df3ff',80,380,1.2,4);burst(P.x,P.y,'#ffffff',40,250,1,3);addShake(18);S.boom()}
+function die(){if(isTower()&&!(G&&G.tdFail)){tdDown();return}state='dying';G.dyingT=1.6;burst(P.x,P.y,'#4df3ff',80,380,1.2,4);burst(P.x,P.y,'#ffffff',40,250,1,3);addShake(18);S.boom()}
 
 // ================== v137 자폭형 「뇌관충」 폭발 ==================
 function bomberBoom(e){
@@ -1552,7 +1431,7 @@ function gameUpdate(dt){
   // 적 업데이트
   const v=viewHalf();const farD=G&&G.t<30?Math.max(v.w,v.h)*1.25+350:WH*3; // v98 테두리 스폰 적이 매 프레임 재배치되지 않게
   // v130 [perf] 프레임 상수 캐시: 적이 많을 때 매 적마다 함수 호출·hypot 하던 부분을 한 번만 계산
-  const _blk=blackout(),_mag=magnetStorm(),_isTd=isTower(),_twr=_isTd&&!!G.tower&&G.tower.hp>0,_cor=isCore()&&!!G.core&&G.core.hp>0;
+  const _blk=blackout(),_mag=magnetStorm(),_isTd=isTower(),_twr=_isTd&&!!G.tower&&G.tower.hp>0;
   const _sx0=camX-v.w-90,_sx1=camX+v.w+90,_sy0=camY-v.h-90,_sy1=camY+v.h+90;
   for(const e of enemies){
     if(e.dead)continue;e.flash-=dt;
@@ -1565,11 +1444,6 @@ function gameUpdate(dt){
       else if(e.st===1){vx=vy=0;e.stT-=dt;if(e.stT<=0){e.st=2;e.stT=0.6}}
       else{const cs=e.slowT>0?0.45:1;vx=e.dx*430*cs;vy=e.dy*430*cs;e.stT-=dt;if(e.stT<=0){e.st=0;e.stT=rand(2,3.5)}}
       e.rot=e.st===0?Math.atan2(dy,dx):Math.atan2(e.dy,e.dx)}
-    else if(e.type==='rusher'){
-      // v7 코어 저격 러셔: 플레이어를 무시하고 코어로 직진(가속). 코어 앞을 막아 직접 처치해야 코어를 지킬 수 있다.
-      e.rot=Math.atan2(dy,dx);const cs=e.slowT>0?0.45:1;
-      vx=dx*e.spd*1.4*cs;vy=dy*e.spd*1.4*cs;
-      if(parts.length<520&&Math.random()<dt*26)parts.push({x:e.x+rand(-5,5),y:e.y+rand(-5,5),vx:-vx*0.22,vy:-vy*0.22,life:0.24,max:0.24,c:'#ff5a2a',s:4})}
     else if(e.type==='bomber'){
       // v137 뇌관충: 접근 → 사거리 진입 시 정지하고 1.5초 점멸 카운트다운 → 폭발
       if(e.fz>0){vx=0;vy=0;e.fz-=dt;if(e.fz<=0)bomberBoom(e)}
@@ -1604,16 +1478,9 @@ function gameUpdate(dt){
     e.x+=(vx+e.kbx)*dt;e.y+=(vy+e.kby)*dt;const kd=Math.exp(-9*dt);e.kbx*=kd;e.kby*=kd;
     e.x=clamp(e.x,-WH+5,WH-5);e.y=clamp(e.y,-WH+5,WH-5);
     // 너무 멀어지면 앞쪽으로 재배치
-    if(d>farD&&e.type!=='boss'&&e.type!=='elite'){const p=offscreenPos((isCore()&&G.core)?G.core:((isTower()&&e.aim==='player')?P:null));e.x=p.x;e.y=p.y}
+    if(d>farD&&e.type!=='boss'&&e.type!=='elite'){const p=offscreenPos((isTower()&&e.aim==='player')?P:null);e.x=p.x;e.y=p.y}
     if(_twr){const tdx=e.x-G.tower.x,tdy=e.y-G.tower.y,tdd=Math.sqrt(tdx*tdx+tdy*tdy)||1,minR=G.tower.r+e.r-6;
       if(tdd<minR){e.x=G.tower.x+tdx/tdd*minR;e.y=G.tower.y+tdy/tdd*minR;e.tdCd=(e.tdCd||0)-dt;if(e.tdCd<=0){e.tdCd=0.45;hurtTower(Math.round(e.dmg*(e.type==='boss'?2.4:e.type==='brute'?1.5:1)))}}}
-    if(_cor){const cdx=e.x-G.core.x,cdy=e.y-G.core.y,cdd=Math.sqrt(cdx*cdx+cdy*cdy)||1,mr=G.core.r+e.r-4;
-      if(cdd<mr){e.x=G.core.x+cdx/cdd*mr;e.y=G.core.y+cdy/cdd*mr;
-        if(e.type==='rusher'){ // v7 러셔: 코어에 닿으면 큰 피해 + 자폭
-          hurtCore(HM_RUSH_DMG);burst(e.x,e.y,'#ff3d1f',36,340,0.6,4);burst(e.x,e.y,'#ffd166',16,210,0.4,3);
-          rings.push({x:e.x,y:e.y,r:0,max:130,t:0,dur:0.45,c:'#ff3d1f'});addShake(9);if(S.boom)S.boom();e.dead=true;
-        }else{e.cfCd=(e.cfCd||0)-dt;
-        if(e.cfCd<=0){e.cfCd=0.85;hurtCore(Math.round(e.dmg*0.17*(e.type==='boss'?3.2:e.type==='elite'?2.2:(e.type==='brute'||e.type==='charger')?1.5:1)))}}}}
     // 접촉 피해
     const rr=e.r+P.r-3;if(!(P&&P.down)&&(P.x-e.x)**2+(P.y-e.y)**2<rr*rr)hurtPlayer(Math.round(e.dmg))
   }
@@ -1688,7 +1555,7 @@ let camX=0,camY=0;
 function render(){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#07060f';ctx.fillRect(0,0,W,H);
   if(state==='title'||!G){renderTitleBg();return}
-  {const dc=(P.down&&((isTower()&&G.tower)||(isCore()&&G.core)));const cx=dc?((isTower()?G.tower:G.core).x):P.x,cy=dc?((isTower()?G.tower:G.core).y):P.y;camX+=(cx-camX)*0.2;camY+=(cy-camY)*0.2}
+  {const dc=!!(P.down&&isTower()&&G.tower);const cx=dc?G.tower.x:P.x,cy=dc?G.tower.y:P.y;camX+=(cx-camX)*0.2;camY+=(cy-camY)*0.2}
   const sx=(Math.random()-0.5)*shake*2,sy=(Math.random()-0.5)*shake*2;
   ctx.save();ctx.translate(W/2+sx,H/2+sy);ctx.scale(VS,VS);ctx.translate(-camX,-camY);
   const v=viewHalf();const L=camX-v.w-60,R=camX+v.w+60,T=camY-v.h-60,B=camY+v.h+60;
@@ -1698,7 +1565,7 @@ function render(){
   // 월드 경계
   if(L<-WH+40||R>WH-40||T<-WH+40||B>WH-40){ctx.strokeStyle='#ff3c9d';ctx.lineWidth=6;ctx.shadowColor='#ff3c9d';ctx.shadowBlur=20;ctx.strokeRect(-WH,-WH,WH*2,WH*2);ctx.shadowBlur=0}
   drawLoopFx();drawTrail();
-  drawTower();drawCore();
+  drawTower();
   // 불꽃 오라
   const as=P.weapons.aura&&wstat('aura');
   if(as){const R=as.rad*areaMul();const gr=ctx.createRadialGradient(P.x,P.y,R*0.2,P.x,P.y,R);gr.addColorStop(0,'rgba(255,120,40,0.02)');gr.addColorStop(0.8,'rgba(255,100,40,0.16)');gr.addColorStop(1,'rgba(255,160,60,0.35)');
@@ -1749,16 +1616,10 @@ function render(){
   const _lt=lowGfx()?'_l':'';for(const e of enemies){if(e.x<L-60||e.x>R+60||e.y<T-60||e.y>B+60)continue;
     const fl=e.flash>0?1:0;let s=e._sp; // v130 [perf] 적마다 문자열 조합 대신 스프라이트 참조 캐시
     if(!s||e._fl!==fl||e._lg!==_lt){s=SPR[e.type+(fl?'_f':'')+_lt]||SPR[e.type+(fl?'_f':'')];e._sp=s;e._fl=fl;e._lg=_lt}
-    if(e.type==='charger'||e.type==='rusher'||e.type==='boss'){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.rot);
-      if(e.type==='rusher'){ctx.globalCompositeOperation='lighter'; // v7 러셔: 뒤로 흐려지는 잔상(돌진 꼬리)
-        for(let i=0;i<3;i++){ctx.strokeStyle='rgba(255,110,60,'+(0.32*(1-i/3)).toFixed(3)+')';ctx.lineWidth=8.5-2.6*i;
-          ctx.beginPath();ctx.moveTo(-8-13*i,0);ctx.lineTo(-21-13*i,0);ctx.stroke()}
-        ctx.globalCompositeOperation='source-over'}
+    if(e.type==='charger'||e.type==='boss'){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.rot);
       if(e.st===1){ctx.globalAlpha=0.5+Math.sin(G.t*40)*0.5}ctx.drawImage(s.c,-s.size/2,-s.size/2,s.size,s.size);ctx.restore();ctx.globalAlpha=1;
       if(e.st===1){ctx.strokeStyle='rgba(255,60,60,.45)';ctx.lineWidth=e.type==='boss'?20:6;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+e.dx*(e.type==='boss'?330:260),e.y+e.dy*(e.type==='boss'?330:260));ctx.stroke()}}
     else{const wob=e.type==='bat'?Math.sin(G.t*20+e.x)*0.15:0;const sz=s.size*(1+wob);ctx.drawImage(s.c,e.x-sz/2,e.y-s.size/2,sz,s.size)}
-    if(e.type==='rusher'&&!e.dead){const _rp=0.5+0.5*Math.sin(G.t*7+e.x*0.01); // v7 러셔: 코어로 달려드는 몸에서 붉은 경고 고리
-      ctx.strokeStyle='rgba(255,80,50,'+(0.22+0.34*_rp).toFixed(3)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,e.r*1.5+2*_rp,0,TAU);ctx.stroke()}
     if(e.type==='elite'&&!e.dead){ctx.fillStyle='#000a';ctx.fillRect(e.x-32,e.y-e.r-14,64,6);ctx.fillStyle='#ffcf40';ctx.fillRect(e.x-32,e.y-e.r-14,64*Math.max(0,e.hp/e.maxHp),6)}
     if((e.type==='brute')&&e.hp<e.maxHp){ctx.fillStyle='#000a';ctx.fillRect(e.x-16,e.y-e.r-10,32,4);ctx.fillStyle='#b46bff';ctx.fillRect(e.x-16,e.y-e.r-10,32*Math.max(0,e.hp/e.maxHp),4)}
     if(e.type==='bomber'&&!e.dead){ // v137 뇌관충: 폭발 범위 예고 + 채워지는 카운트다운 + 점멸 가속
@@ -1849,9 +1710,6 @@ function drawGrid(L,R,T,B){const gs=80,bf=G?G.beatFlash:0,st=G&&G.ev&&G.ev.k==='
   for(let x=Math.max(-WH,Math.floor(L/gs)*gs);x<=Math.min(WH,R);x+=gs){ctx.moveTo(x,Math.max(T,-WH));ctx.lineTo(x,Math.min(B,WH))}
   for(let y=Math.max(-WH,Math.floor(T/gs)*gs);y<=Math.min(WH,B);y+=gs){ctx.moveTo(Math.max(L,-WH),y);ctx.lineTo(Math.min(R,WH),y)}ctx.stroke()}
 function drawPlayer(){
-  if(coreAuraOn()){const ap=0.5+0.5*Math.sin((G.t||0)*5.4); // v7 코어 오라 버프 활성 표시(초록 고리)
-    ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(125,255,107,'+(0.3+0.28*ap).toFixed(3)+')';ctx.lineWidth=2.5;
-    ctx.beginPath();ctx.arc(P.x,P.y,P.r+13+2*ap,0,TAU);ctx.stroke();ctx.restore()}
   if(P.chgT>0){const Rr=150*areaMul(),gg=0.34+0.22*Math.sin(G.t*13); // 네온 일렉트릭 번개 충전 오라
     ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(255,242,122,'+gg.toFixed(3)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(P.x,P.y,Rr*(0.97+0.03*Math.sin(G.t*9)),0,TAU);ctx.stroke();
     ctx.strokeStyle='rgba(77,243,255,'+(gg*0.8).toFixed(3)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(P.x,P.y,Rr*0.66,0,TAU);ctx.stroke();ctx.restore()}
@@ -2211,13 +2069,13 @@ function ranksHTML(){const L=ranksFor(gameMode).slice(0,innerHeight<500?3:5);if(
 function saveRunIfAny(){if(G&&G.t>=1&&(state==='paused'||state==='play'||state==='victory'))recordBest()}
 function quickRestart(){saveRunIfAny();hideAll();startGame()}
 function statsHTML(){const Md=rwHud();return `모드: <span>${Md.name}</span>${G&&G.hm?` · <span>웨이브 ${G.hmWave}/5</span>`:''}<br>생존 시간: <span>${fmtTime(G.t)}</span><br>처치 수: <span>${G.kills}</span> · 도달 레벨: <span>${G.level}</span><br>🌀 올가미 <span>${G.loops}</span>회 (처치 ${G.loopKills}) · 퍼펙트 <span>${G.perfects}</span> · 최고 콤보 <span>${G.bestCombo}</span>`}
-function openGameOver(){clearRunGod();state='over';$('over').querySelector('.big').textContent=(G&&G.hmCoreDead)?'코어가 파괴되었습니다!':(G&&G.hm==='ta'&&G.hmFail==='time')?'시간 초과!':(G&&G.tdFail)?'타워가 파괴되었습니다!':'게임 오버';$('pbtn').style.display='none';const isNew=recordBest()||runNewRec;$('overStats').innerHTML=statsHTML();
+function openGameOver(){clearRunGod();state='over';$('over').querySelector('.big').textContent=(G&&G.hm==='ta'&&G.hmFail==='time')?'시간 초과!':(G&&G.tdFail)?'타워가 파괴되었습니다!':'게임 오버';$('pbtn').style.display='none';const isNew=recordBest()||runNewRec;$('overStats').innerHTML=statsHTML();
   $('overRec').innerHTML=(isNew?'<div class="newrec">신기록 달성</div>':'')+`<div class="best">${bestText()}</div>`+ranksHTML();$('over').classList.add('show')}
 function openVictory(){clearRunGod();state='victory';joy=null;recordBest();
   const _ta=!!(G&&G.hm==='ta');let _newUnlock=false;
   if(_ta){try{localStorage.setItem('nhTaClear','1')}catch(e){}
     try{if(window.__hxUnlock)_newUnlock=!!__hxUnlock.unlock('blaze')}catch(e){}} // 타임어택 2분 클리어 → 네온 블레이즈 자동 해금
-  $('vicMsg').textContent=(_ta?'⏱ 타임어택 클리어! 5웨이브와 최종 보스를 2분 안에 처치했습니다!':(G&&G.hm==='core')?'🏰 코어 방어 성공! 5웨이브와 최종 보스를 모두 막아내고 코어를 지켰습니다!':isTower()?'보스를 처치해 타워를 지켜냈습니다!':((isCrazy()?'30초 크레이지 보스':isHard()?'5분 하드 보스':'5분 보스')+'를 처치했습니다! 당신은 진정한 생존자!'))+(_newUnlock?' 🔓 네온 블레이즈 해금! 캐릭터 설정에서 선택!':'');
+  $('vicMsg').textContent=(_ta?'⏱ 타임어택 클리어! 5웨이브와 최종 보스를 2분 안에 처치했습니다!':isTower()?'보스를 처치해 타워를 지켜냈습니다!':((isCrazy()?'30초 크레이지 보스':isHard()?'5분 하드 보스':'5분 보스')+'를 처치했습니다! 당신은 진정한 생존자!'))+(_newUnlock?' 🔓 네온 블레이즈 해금! 캐릭터 설정에서 선택!':'');
   const _cb=$('contBtn');if(_cb)_cb.style.display=(G&&G.hm)?'none':'';$('vicStats').innerHTML=statsHTML()+(runNewRec?'<br><span class="newrec" style="color:#ffd84d">🎉 신기록 달성! 🎉</span>':'')+ranksHTML();$('victory').classList.add('show');S.level()}
 $('startBtn').onclick=()=>heroOpenModes();$('retryBtn').onclick=()=>heroRetry();$('restartBtn').onclick=()=>{saveRunIfAny();heroRestart()};
 $('pickBackBtn').onclick=openModePick;$('modeBackBtn').onclick=toTitle;
@@ -4221,7 +4079,7 @@ function skRelease(slot){if(skHold!==slot)return;const id=skId(slot),aim=skAimP;
   if(state==='play')fireSkill(id,ax,ay,tx,ty);
   else if(rR().host)skQ.push([rMe(),id,ax,ay,tx,ty]);
   else if(RB.hostConn&&RB.hostConn.open)RB.hostConn.send({t:'sk',w:id,ax:Math.round(ax*1000)/1000,ay:Math.round(ay*1000)/1000,tx,ty});else return;
-  skCD[id]=SKILLS[id].cd*coreAuraCd();if(SKILLS[id].dur)skAct[id]=SKILLS[id].dur}
+  skCD[id]=SKILLS[id].cd;if(SKILLS[id].dur)skAct[id]=SKILLS[id].dur}
 function skAimTick(dt){if(!skHold)return;if(!inSkillGame()){skEnd();return}
   if(skAimP){if(skKb){let x=0,y=0;if(skKeys.KeyA||skKeys.ArrowLeft)x--;if(skKeys.KeyD||skKeys.ArrowRight)x++;if(skKeys.KeyW||skKeys.ArrowUp)y--;if(skKeys.KeyS||skKeys.ArrowDown)y++;
       const l=Math.hypot(x,y)||1;skAimP.x+=x/l*720*dt;skAimP.y+=y/l*720*dt}
@@ -4770,15 +4628,12 @@ function heroOpenModes(){
   box.appendChild(mkCard({icon:'meteor',tag:'TIME ATTACK',tagCls:'w',name:'⏱️ 타임어택',lv:'2분 · 5웨이브',col:'#ff8c3a',
     desc:'2분(120초) 안에 5웨이브를 밀어내고 최종 보스를 처치하면 승리. 경험치·레벨업이 빠르고 적이 쉴 새 없이 몰려옵니다.',key:'탭하여 시작',
     onclick:()=>heroOpenHm('ta')}));
-  box.appendChild(mkCard({icon:'pulse',tag:'DEFENSE',tagCls:'p',name:'🏰 코어 방어전',lv:'코어 수비',col:'#7dff6b',
-    desc:'전장 중앙의 코어(HP 2800)를 지키세요. 5웨이브와 최종 보스를 막아내면 승리, 코어 HP가 0이 되면 패배합니다. 코어는 스스로 회복하지 않습니다. 코어 반경 안에 서 있으면 공격력 +25%·공속 +15% 버프가 켜지고, 코어로 직진하는 주황색 러셔를 막아내야 합니다.',key:'탭하여 시작',
-    onclick:()=>heroOpenHm('core')}));
 }
 function heroOpenRandWep(){
   HX.randWep=true;HX.nextMode=null;HX.mode='solo';HX.n=1;HX.ai=false;
   heroOpenPick();
 }
-// v6 신규 모드: 타임어택 · 코어 방어전 (히어로 선택 → 시작)
+// v6 신규 모드: 타임어택 (히어로 선택 → 시작)
 function heroOpenHm(m){
   if(!HM[m])return;
   HX.nextMode=m;HX.randWep=false;HX.mode='solo';HX.n=1;HX.ai=false;
@@ -4816,8 +4671,8 @@ function heroOpenPick(){
   showOnly('heroPick');
   if(HX.nextMode){
     const m=HX.nextMode;
-    $('heroPickSub').textContent=(m==='ta'?'⏱ 타임어택 · 2분 안에 5웨이브 + 최종 보스':'🏰 코어 방어전 · 중앙 코어를 지켜라')+' · 지금은 '+hxHero().name;
-    $('heroPickStart').textContent=(m==='ta'?'타임어택 시작':'코어 방어전 시작');
+    $('heroPickSub').textContent='⏱ 타임어택 · 2분 안에 5웨이브 + 최종 보스'+' · 지금은 '+hxHero().name;
+    $('heroPickStart').textContent='타임어택 시작';
   }else if(HX.randWep){
     $('heroPickSub').textContent='랜덤 무기 · 30초마다 주 무기가 바뀝니다 · 지금은 '+hxHero().name;
     $('heroPickStart').textContent='랜덤 무기 시작';
@@ -4936,7 +4791,7 @@ function heroSoloStart(){
 function heroStartAI(){window.__heroesRaid.startAI(HX.n)}
 function heroHmStart(){
   const m=HX.nextMode;if(!HM[m])return;
-  HX.mode='solo';startWeapon='bolt';gameMode=(m==='core'?'core':'normal');
+  HX.mode='solo';startWeapon='bolt';gameMode='normal';
   if(!hxPlayable(HX.hero))HX.hero='neon';
   window.HX_START={hero:HX.hero||'neon'};window.HX_HM=m;
   hideAll();startGame();
@@ -4962,7 +4817,7 @@ window.heroSoloStart=heroSoloStart;window.heroOpenRandWep=heroOpenRandWep;window
 // 검증용 브리지: 모드 상태·만렙 규칙 확인 (기존 window.__raid·__story와 같은 방식)
 window.__hm={state:()=>state,get g(){return G},get p(){return P},get e(){return enemies},open:heroOpenHm,mode:()=>G&&G.hm,
   opts(){try{return upgradeOptions().map(o=>o.kind+':'+o.id)}catch(e){return ['ERR '+e]}},
-  caps(){return {p:rwPCap('power'),w:rwWCap('bolt'),mode:G&&G.hm,rw:isRandWep(),core:G&&G.core?{hp:G.core.hp,max:G.core.maxHp}:null,
+  caps(){return {p:rwPCap('power'),w:rwWCap('bolt'),mode:G&&G.hm,rw:isRandWep(),
     boss:G&&G.boss?{hp:G.boss.hp,max:G.boss.maxHp,kind:G.boss.type}:null,wave:G&&G.hmWave,need:G&&G.hmNeed,kills:G&&G.kills,limit:G&&G.hmLimit,t:G&&+G.t.toFixed(1),done:G&&G.hmDone}}};
 window.__hm.caps=window.__hm.caps.bind(window.__hm);window.isRandWep=isRandWep;window.rwSwap=rwSwap;window.rwMainId=rwMainId;
 window.__hxLobbyBack=()=>{const wasStory=!!(window.__rsk&&window.__rsk.lobby&&window.__rsk.lobby.story);
