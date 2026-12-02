@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>네온 서바이벌 - NEON SURVIVAL v12</title>
+<title>네온 서바이벌 - NEON SURVIVAL v13</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#07060f;color:#fff;
@@ -247,7 +247,7 @@ h1{font-size:clamp(34px,6.4vw,62px);font-weight:900;letter-spacing:-.01em;line-h
 
 <div class="ov show" id="title">
   <h1>네온 서바이벌</h1>
-  <div class="sub">Neon Survival · v6</div>
+  <div class="sub">Neon Survival · v13</div>
   <div class="box">
     <div class="hrow"><span class="ic"></span><span><b>이동</b> — <b class="m">WASD</b> / 방향키 · 모바일은 화면을 드래그</span></div>
     <div class="hrow k"><span class="ic"></span><span>영웅 <b class="y">네온 생존자</b>·<b class="y">네온 일렉트릭</b>의 기본 무기는 자동으로 발사됩니다. 움직이며 피하는 데 집중하세요.</span></div>
@@ -295,7 +295,7 @@ h1{font-size:clamp(34px,6.4vw,62px);font-weight:900;letter-spacing:-.01em;line-h
 </div>
 
 <div class="ov" id="heroCount">
-  <div class="big" style="color:#ff8ce0;text-shadow:0 0 22px rgba(255,58,190,.5)">무한 모드</div>
+  <div class="big" id="heroCountTitle" style="color:#ff8ce0;text-shadow:0 0 22px rgba(255,58,190,.5)">무한 모드</div>
   <div id="heroCountSub" class="hxsub">몇 명이 함께 싸울까요?</div>
   <div id="heroCountCards" class="hxcards hx4"></div>
   <div class="row" style="margin-top:16px"><button class="btn sec" id="heroCountBack">모드 선택으로</button></div>
@@ -620,13 +620,25 @@ const isTower=()=>gameMode==='tower';const soloEasy=()=>(gameMode==='normal'||ga
 const CRAZY_T0=600; // ~10분 경과 스폰/난이도
 const diffT=()=>{if(!G)return 0;const t=G.t+(isCrazy()?CRAZY_T0:0);const _r=state==='raid'&&window.__raid&&window.__raid.R;return _r&&_r.endless?Math.min(t,ENDLESS.T):t};
 const ENDLESS={T:1200,ramp:600,hp:7.28,dmgCap:5.04,spd:1.15,rate:7.0,cap:1.3,mix:0.35,eliteEvery:25,eliteGap:20}; // v122 레이드 일반 무한 모드: 크레이지 최고 난이도(신의 군대 단계)를 상한으로
+// ================== v13 인원수 비례 난이도 (1인 = 기존 난이도 그대로) ==================
+// 네온 서바이벌 협동(무한·랜덤 무기·타임어택)에서 플레이어 총 인원(AI 동료·온라인 포함)이 늘수록
+// 적 체력 · 스폰 속도/동시 스폰 · 보스 체력 · 피해 · 이동속도가 계단식으로 올라간다.
+const PARTY_SCALE={
+  1:{hp:1.00,rate:1.00,cap:1.00,boss:1.00,dmg:1.00,spd:1.00},
+  2:{hp:1.35,rate:1.15,cap:1.10,boss:1.55,dmg:1.10,spd:1.03},
+  3:{hp:1.70,rate:1.30,cap:1.20,boss:2.10,dmg:1.18,spd:1.06},
+  4:{hp:2.05,rate:1.45,cap:1.30,boss:2.70,dmg:1.25,spd:1.09}};
+function raidPartyScale(n){return PARTY_SCALE[Math.max(1,Math.min(4,(n|0)||1))]||PARTY_SCALE[1]}
+// 네온 서바이벌 협동 모드 표 (레이드 코어·히어로 UI 스크립트가 같이 씀)
+const HX_COOP={endless:{name:'무한 모드',col:'#8ff6ff'},randWep:{name:'랜덤 무기',col:'#ff9a5d'},ta:{name:'타임어택',col:'#ff8c3a'}};
+window.__HX_COOP=HX_COOP;
 const enK=()=>{const _r=window.__raid&&window.__raid.R;return _r&&_r.endless?Math.max(0,Math.min(1,(_r.t-_r.endlessAt)/ENDLESS.ramp)):0};
 const SUB_W=new Set(['mine','heroArrow','mayday','charge','blazeVortex','blazeOverdrive']); // 보조무기: 시작 무기 불가(레벨 업 카드로 획득) · v132부터 지뢰는 A/B 스킬로도 선택 가능
 function allowedWeapons(){return Object.keys(WEAPONS).filter(id=>!SUB_W.has(id)&&(gameMode!=='warrior'||!RANGED_W.has(id)))}
 function isAllowedWeapon(id){return !!WEAPONS[id]&&!SUB_W.has(id)&&(gameMode!=='warrior'||!RANGED_W.has(id))}
 // v4 랜덤 무기: 30초마다 주 무기만 교체(레벨 유지). 이 모드만 주 무기·보조무기 만렙 15 (패시브는 v6부터 만렙 5).
 const RW_INT=30,RW_MAXLV=15,RW_HUD={name:'랜덤 무기',col:'#ff9a5d'};
-function isRandWep(){return !!(window.HX&&HX.randWep)&&state!=='raid'}
+function isRandWep(){if(state==='raid'){const _r=window.__raid&&window.__raid.R;return !!(_r&&_r.rw)}return !!(window.HX&&HX.randWep)} // v13 협동 랜덤 무기(R.rw)도 같은 만렙 규칙 적용
 function rwPool(){return Object.keys(WEAPONS).filter(id=>!SUB_W.has(id))}
 function rwMainId(p){p=p||P;if(!p||!p.wOrder)return null;for(const id of p.wOrder)if(WEAPONS[id]&&!SUB_W.has(id))return id;return null}
 function rwMaxLv(){return RW_MAXLV}
@@ -642,7 +654,7 @@ function rwSwap(){
   const lv=Math.max(1,cur?(P.weapons[cur]|0)||1:1);
   const weapons={},order=[];let done=false;
   for(const id of P.wOrder){
-    if(WEAPONS[id]&&!SUB_W.has(id)){if(!done){order.push(nid);done=true}}
+    if(WEAPONS[id]&&!SUB_W.has(id)){if(!done){order.push(nid);done=true}else if(id!==nid)order.push(id)} // v13: 히어로 주 무기가 2개(블레이즈 불꽃+오라)여도 첫 주 무기만 교체하고 나머지는 유지
     else order.push(id);
   }
   if(!done)order.unshift(nid);
@@ -962,7 +974,7 @@ function spawnEnemy(type,x,y){
   if(type==='boss'){G.bossN++;const cz=isCrazy();e.r=T.r*(cz?1.9:1);e.hp=e.maxHp=T.hp*Math.pow(2.3,G.bossN-1)*(1+diffT()/900)*(isHard()?1.85:1)*(cz?18:bossLvMul())*UPD();e.dmg=T.dmg*(1+G.bossN*0.25)*(isHard()?1.45:1)*(cz?4.5:1);e.shootT=cz?0.8:isHard()?1.7:2.5;e.dashT=cz?1.6:isHard()?3.4:5;G.boss=e}
   {const _r=window.__raid&&window.__raid.R;if(state==='raid'&&_r&&_r.diff==='story'&&type!=='boss'){const m=_r.storyHard?3.5:1.25,md=_r.storyHard?2.5:1.25;e.hp=e.maxHp=e.hp*m;if(_r.storyHard)e.dmg=T.dmg*2.5;else e.dmg*=md}}
   {const _r=window.__raid&&window.__raid.R;if(state==='raid'&&_r&&_r.diff!=='vs'){e.hp*=1.3;e.maxHp*=1.3}
-    if(state==='raid'&&_r&&_r.heroesV){const _pn=Math.max(1,_r.n||1),_k=(1+0.20*(_pn-1))/1.69;e.hp*=_k;e.maxHp*=_k;if(type==='boss'){const _bk=1+0.25*(_pn-1);e.hp*=_bk;e.maxHp*=_bk}}if(state==='raid'&&_r&&_r.diff==='tower'&&type!=='boss'){e.hp*=1.35;e.maxHp*=1.35;e.dmg*=1.35}if(state==='raid'&&_r&&_r.diff!=='vs'&&_r.diff!=='tower'){e.hp*=1.3;e.maxHp*=1.3;e.dmg*=1.2}if(state==='raid'&&_r&&_r.crazy&&type!=='boss'){e.hp*=1.6;e.maxHp*=1.6;e.dmg*=1.4}if(state==='raid'&&_r&&_r.godArmy&&_r.diff==='story'&&type!=='boss'){const A=window.__ARMY;e.hp*=A.hp;e.maxHp*=A.hp;e.dmg*=A.dmg;e.spd*=A.spd}} // v109 신의 군대(강산 처치 후) // v71 + v87 타워 레이드 + v103 레이드 기본 강화(인원 무관 동일)
+    if(state==='raid'&&_r&&_r.heroesV){const _pn=Math.max(1,_r.n||1),_ps=raidPartyScale(_pn),_k=(1+0.20*(_pn-1))/1.69*_ps.hp;e.hp*=_k;e.maxHp*=_k;e.dmg*=_ps.dmg;e.spd*=_ps.spd;if(type==='boss'){e.hp*=_ps.boss;e.maxHp*=_ps.boss}}if(state==='raid'&&_r&&_r.diff==='tower'&&type!=='boss'){e.hp*=1.35;e.maxHp*=1.35;e.dmg*=1.35}if(state==='raid'&&_r&&_r.diff!=='vs'&&_r.diff!=='tower'){e.hp*=1.3;e.maxHp*=1.3;e.dmg*=1.2}if(state==='raid'&&_r&&_r.crazy&&type!=='boss'){e.hp*=1.6;e.maxHp*=1.6;e.dmg*=1.4}if(state==='raid'&&_r&&_r.godArmy&&_r.diff==='story'&&type!=='boss'){const A=window.__ARMY;e.hp*=A.hp;e.maxHp*=A.hp;e.dmg*=A.dmg;e.spd*=A.spd}} // v109 신의 군대(강산 처치 후) // v71 + v87 타워 레이드 + v103 레이드 기본 강화(인원 무관 동일)
   {const _r=window.__raid&&window.__raid.R;if(state==='raid'&&_r&&_r.endless&&type!=='boss'){const k=enK(),hm=1+(ENDLESS.hp-1)*k;e.hp*=hm;e.maxHp*=hm;e.spd*=1+(ENDLESS.spd-1)*k;e.dmg=Math.min(e.dmg,T.dmg*ENDLESS.dmgCap)}}
   {const _g=giftR();if(_g&&_g.gift==='kill'&&type!=='boss'){const st=_g.gStage|0,K=1.25; // v138 킬링: 같은 구간 크레이지 배율 x1.25 (크레이지보다 항상 강함)
     if(st>=1){e.hp=e.maxHp=e.hp*3.5*1.6*K;e.dmg=T.dmg*2.5*1.2*1.4*K}else{e.hp=e.maxHp=e.hp*1.25*1.6*K;e.dmg*=1.25*1.4*K}
@@ -2185,6 +2197,7 @@ requestAnimationFrame(frame);
 #raidLvl{position:fixed;left:50%;top:60px;touch-action:none;max-width:96vw;transform:translateX(-50%);z-index:8;display:none;gap:8px;background:rgba(10,8,30,.85);border:2px solid #4df3ff;border-radius:14px;padding:8px}
 #raidLvl.show{display:flex}#raidLvl button{font:inherit;font-weight:800;font-size:14px;color:#fff;background:#28305a;border:2px solid #4a3aa0;border-radius:10px;padding:8px 10px;cursor:pointer;max-width:170px}
 #raidLvl button:hover{border-color:#4df3ff}
+#rHxMode{margin:8px auto 4px;max-width:430px}#rHxMode .hxm{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}#rHxMode .hxm .btn{margin:2px;font-size:12.5px;padding:6px 10px;font-weight:900}
 #rWsub{font-size:13px;opacity:.8;margin-top:6px}#rWpick{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px auto;max-width:520px}
 #rWpick .wb{width:62px;background:#1c1840;border:2px solid #4a3aa0;border-radius:10px;padding:3px;cursor:pointer;font-size:10px;font-weight:700}#rWpick .wb.sel{border-color:#4df3ff;box-shadow:0 0 10px #4df3ff}#rWpick canvas{position:static;width:40px;height:40px;display:block;margin:0 auto}
 .rwn{float:right;font-size:13px;display:flex;align-items:center;gap:4px}.rwn canvas{position:static;width:22px;height:22px}
@@ -2213,6 +2226,7 @@ requestAnimationFrame(frame);
       <input id="rJoinCode" maxlength="4" placeholder="코드"> <button class="btn sec" id="rJoinBtn">참가</button>
       <div id="rPub"><div class="phd"><b>공개방 목록</b> <button class="btn sec" id="rPubRef">새로고침</button></div><div id="rPubList"></div></div>
     </div>
+    <div id="rHxMode"></div>
     <div id="rRoom" style="display:none">방 코드<div id="rCode">----</div><div id="rPlist"></div><div id="rWsub">내 시작 무기</div><div id="rWpick"></div><div id="rDiff"></div>
       <button class="btn" id="rStartBtn">레이드 시작</button></div>
     <div id="rMsg"></div>
@@ -2277,7 +2291,7 @@ const GSUB={heal:{label:'힐링',col:'#7dffb0',d:'모든 몬스터 한 방!'},ki
 const VS_PREP_DEFAULT=300;window.__vsPrep=null; // 테스트용 준비시간(초). null이면 300
 const vsPrepDur=()=>{const v=window.__vsPrep;return v!=null&&isFinite(+v)?Math.max(1,+v):VS_PREP_DEFAULT};
 const rDiffOf=d=>RDIFF[d]||RDIFF.normal;
-let peer=null,conns=[],hostConn=null,net={role:null,code:null},lobby={players:[],diff:'normal',gs:'heal'},myId='p0',sendT=0,inT=0,savedMode='normal';
+let peer=null,conns=[],hostConn=null,net={role:null,code:null},lobby={players:[],diff:'normal',gs:'heal',mode:'endless'},myId='p0',sendT=0,inT=0,savedMode='normal';
 const $=id=>document.getElementById(id);
 const msg=t=>{$('rMsg').textContent=t||''};
 function connFail(detail,retry){const m=$('rMsg');m.textContent='';const a=document.createElement('div');a.textContent='연결 실패, 다시 시도해 주세요'+(detail?' ('+detail+')':'');a.style.color='#ff6b8b';m.appendChild(a);const b=document.createElement('button');b.className='btn sec';b.id='rRetryBtn';b.textContent='다시 시도';b.style.marginTop='6px';b.onclick=()=>{msg('');retry()};m.appendChild(b)}
@@ -2316,7 +2330,24 @@ function renderLobby(){const L=$('rPlist');L.innerHTML='';lobby.players.forEach(
   $('rDiff').innerHTML=host?('난이도: '+Object.keys(RDIFF).map(k=>{const D=RDIFF[k];return `<button class="btn sec" id="rD_${k}" style="margin:4px;${lobby.diff===k?'border:2px solid '+D.col:''}">${D.label}</button>`}).join(''))
     :`난이도: <b style="color:${rDiffOf(lobby.diff).col}">${lobby.diff==='gift'?giftName(lobby.gs):rDiffOf(lobby.diff).label}</b> (호스트가 선택)`;
   if(host)for(const k of Object.keys(RDIFF)){const b=$('rD_'+k);if(b)b.onclick=()=>{lobby.diff=k;syncLobby()}}
-  $('rStartBtn').style.display=host?'':'none'}
+  $('rStartBtn').style.display=host?'':'none';renderHxMode()}
+// v13 네온 서바이벌 협동 모드 선택 (방장만 변경, 참가자는 방장 선택을 봄)
+function renderHxMode(){const box=$('rHxMode');if(!box)return;
+  if(!lobby.heroes){box.innerHTML='';return} // 일반 레이드 로비에는 모드 선택 없음
+  const CO=window.__HX_COOP||{};const m=CO[lobby.mode]?lobby.mode:'endless',I=CO[m]||{name:'무한 모드',col:'#8ff6ff'};
+  const host=(net.role==='host'||net.role==='offline'||net.role==null); // 방 만들기 전에도 모드를 고를 수 있게
+  box.innerHTML='<div style="font-size:12.5px;font-weight:900;color:#cfd5ff;margin:2px 0 4px">모드</div>';
+  if(host){const row=document.createElement('div');row.className='hxm';
+    for(const k of ['endless','randWep','ta']){const D=CO[k]||{name:k,col:'#8ff6ff'},b=document.createElement('button');b.className='btn sec';b.id='rHxM_'+k;
+      if(k===m)b.style.cssText='border:2px solid '+D.col+';color:'+D.col+';box-shadow:0 0 10px '+D.col+'55';
+      b.textContent=D.name;b.onclick=()=>{const was=lobby.mode;lobby.mode=k;syncLobby();if(was!==k)renderHxMode()};row.appendChild(b)}
+    box.appendChild(row);
+    const sub=document.createElement('div');sub.style.cssText='font-size:11.5px;color:#8a90c0;margin-top:5px;line-height:1.5';
+    sub.textContent=m==='ta'?'2분(120초) · 5웨이브 · 최종 보스 — 인원이 많을수록 어렵습니다.':m==='randWep'?'30초마다 주 무기 무작위 교체 · 무기 만렙 15 · 패시브 만렙 5':(lobby.targetN||4)+'인까지 · 끝없이 몰려오는 적 · 5분 보스 — 인원이 많을수록 어렵습니다.';
+    box.appendChild(sub);
+  }else{
+    box.insertAdjacentHTML('beforeend','<div style="font-weight:900;color:'+I.col+';font-size:15px">'+I.name+'</div><div style="font-size:11.5px;color:#8a90c0">호스트가 선택</div>');
+  }}
 function wIcon(id,sz){const c=makeCanvas(sz*2,sz*2);const g=c.getContext('2d');g.translate(sz,sz);drawIcon(g,id,sz*1.7);return c}
 function myW(){const me=lobby.players.find(p=>p.id===myId);return me&&me.w||'bolt'}
 function renderWpick(){const B=$('rWpick');if(!B)return;B.innerHTML='';const cur=myW();for(const id of Object.keys(WEAPONS).filter(id=>!SUB_W.has(id))){const b=document.createElement('div');b.className='wb'+(id===cur?' sel':'');b.dataset.w=id;b.appendChild(wIcon(id,20));b.appendChild(document.createTextNode(WEAPONS[id].name));b.style.color=WEAPONS[id].color;b.onclick=()=>pickW(id);B.appendChild(b)}}
@@ -2324,7 +2355,7 @@ function pickW(id){if(!WEAPONS[id]||SUB_W.has(id)||R)return;try{localStorage.set
   if(net.role==='client'){const me=lobby.players.find(p=>p.id===myId);if(me)me.w=id;renderLobby();if(hostConn&&hostConn.open)hostConn.send({t:'wpick',w:id})}
   else{const me=lobby.players.find(p=>p.id===myId);if(me)me.w=id;syncLobby()}}
 function prefW(){try{const w=localStorage.getItem('neonSurvivorStartW');if(w&&WEAPONS[w]&&!SUB_W.has(w))return w}catch(e){}return 'bolt'}
-function syncLobby(){renderLobby();bcast({t:'lobby',players:lobby.players,diff:lobby.diff,gs:lobby.gs})}
+function syncLobby(){renderLobby();bcast({t:'lobby',players:lobby.players,diff:lobby.diff,gs:lobby.gs,mode:lobby.mode})}
 function enterRoom(code){$('rHome').style.display='none';$('rRoom').style.display='';$('rCode').textContent=code;renderLobby();hxLobbySkin()}
 function offlineHost(why,retry){cleanupNet();net={role:'offline',code:'SOLO'};myId='p0';lobby.players=[{id:'p0',name:'P1',col:COLS[0],w:prefW(),cos:window.__cry?__cry.eq():null}];enterRoom('SOLO');if(retry)connFail(why+' — 오프라인 솔로로는 플레이 가능',retry);else msg(why+' — 오프라인 솔로로 플레이할 수 있어요.')}
 let pubFull=false;
@@ -2379,15 +2410,23 @@ function renderPub(res,partial){const L=$('rPubList');L.innerHTML='';const ks=Ob
     const b=document.createElement('button');b.className='btn sec';b.textContent=ok?'참가':'참가 불가';b.disabled=!ok;if(ok)b.onclick=()=>joinRoom('공개 #'+s,PREFIX+'pub-'+s);row.appendChild(b);L.appendChild(row)}
   if(!ks.length)L.textContent=partial?'공개방 찾는 중…':'열린 공개방이 없어요. 새로고침하거나 직접 만들어 보세요!'}
 addEventListener('beforeunload',()=>{try{cleanupNet();stopProbe()}catch(e){}});
+function guestStart(d){ // v13: 방장 시작 메시지로 게스트 엔진·모드 상태 구성 (검증 브리지에서도 호출)
+  showOv(null);if(d.diff==='vs'){vsClientStart(d);return}
+  beginEngine(d.cz?'crazy':d.diff,'kill');R={host:false,crazy:d.cz?1:0,gift:d.diff==='gift'?'kill':null,t:0,phase:d.diff==='story'?'story':'wave1',diff:d.diff,boss:null,tele:[],waves:[],banner:null,votes:{},kills:0,storyI:d.diff==='story'?(d.si|0):null,bossAt:d.ba||(d.diff==='story'?180:300)};RP=[];guestReset();takeGod();state='raid';setRaidUI(true);if(R.phase==='story')storyOpen();if(d.hx){R.heroesV=1;R.n=(d.n|0)||4;R.boss2At=null;const md=d.md||'endless';
+    if(md==='ta'){R.ta=1;R.taWave=1;R.taK0=0;R.taLimit=HM_TA_LIMIT;R.taNeed=raidTaNeed(1);R.taBoss=0;R.taDone=0;R.taFail='';R.phase='ta1';R.bossAt=1e9;R.nextElite=1e9;G.hm='ta';G.hmLimit=R.taLimit;G.hmWave=1;G.hmK0=0;G.hmNeed=R.taNeed;G.hmBoss=0;G.hmDone=0;G.hmFail='';G.hmClear=0;window.__raidMd={name:'타임어택',col:'#ff8c3a'};rbanner('⏱ 타임어택! 2분 안에 5웨이브 + 최종 보스','#ff8c3a',4)}
+    else if(md==='randWep'){R.rw=1;R.phase='wave1';R.bossAt=300;R.endBossAt=null;window.__raidMd={name:'랜덤 무기',col:'#ff9a5d'};G.rwNext=RW_INT;rbanner('랜덤 무기 시작! 30초마다 주 무기 교체','#ff9a5d',4)}
+    else{R.phase='endless';R.endless=1;R.endlessAt=0;R.bossAt=1e9;R.endBossAt=300;window.__raidMd={name:'무한 모드',col:'#4df3ff'};rbanner('∞ 무한 모드 시작!','#4df3ff',4)}}
+}
+
 function onClientData(d){
   if(d.t==='full'){msg('방이 가득 찼거나 이미 시작했어요.');return}
   if(d.t==='hello'){myId=d.id;enterRoom(net.code);const pw=prefW();if(pw!=='bolt')hostConn.send({t:'wpick',w:pw});if(window.__cry)hostConn.send({t:'cos',c:__cry.eq()});const _mv=(document.title.match(/v\d+/)||[''])[0];msg(d.ver&&_mv&&d.ver!==_mv?'⚠ 방장과 버전이 달라요 (방장 '+d.ver+' / 나 '+_mv+') — 새로고침 후 다시 접속하세요':'호스트가 시작하기를 기다리는 중…');return}
-  if(d.t==='lobby'){lobby.players=d.players;lobby.diff=RDIFF[d.diff]?d.diff:'normal';lobby.gs=gsOf(d.gs);renderLobby();return}
+  if(d.t==='lobby'){lobby.players=d.players;lobby.diff=RDIFF[d.diff]?d.diff:'normal';lobby.gs=gsOf(d.gs);lobby.mode=(window.__HX_COOP&&window.__HX_COOP[d.mode])?d.mode:(lobby.mode||'endless');renderLobby();return}
   if(d.t==='chat'){addChat(d.n,d.c,d.m);return}
   if(d.t==='mdv'){if(window.__md)__md.fx(d);return}
   if(d.t==='cry'){if(window.__cry)__cry.add(d.n|0,String(d.w||''));return}
-  if(d.t==='start'){showOv(null);if(d.diff==='vs'){vsClientStart(d);return}
-    beginEngine(d.cz?'crazy':d.diff,'kill');R={host:false,crazy:d.cz?1:0,gift:d.diff==='gift'?'kill':null,t:0,phase:d.diff==='story'?'story':'wave1',diff:d.diff,boss:null,tele:[],waves:[],banner:null,votes:{},kills:0,storyI:d.diff==='story'?(d.si|0):null,bossAt:d.ba||(d.diff==='story'?180:300)};RP=[];guestReset();takeGod();state='raid';setRaidUI(true);if(R.phase==='story')storyOpen();if(d.hx){R.phase='endless';R.endless=1;R.endlessAt=0;R.bossAt=1e9;R.boss2At=null;R.heroesV=1;R.endBossAt=300;window.__raidMd={name:'무한 모드',col:'#4df3ff'};rbanner('∞ 무한 모드 시작!','#4df3ff',4)}return}
+
+  if(d.t==='start'){guestStart(d);return}
   if(d.t==='vsclock'){if(R&&R.diff==='vs'){R.prepLeft=d.left;R.vsElim=d.elim||R.vsElim||{};if(d.ready)R.vsReadyMap=d.ready;if(d.rn!=null)R.vsRn=d.rn|0;if(d.rt!=null)R.vsRt=d.rt|0;vsUpdateReadyUI()}return}
   if(d.t==='vsarena'){vsApplyArena(d);return}
   if(d.t==='vsend'){vsShowEnd(d.winId);return}
@@ -2426,15 +2465,22 @@ function mkPlayer(lp,i){const hp0=isHard()?80:100;const n=Math.max(1,(lobby.play
   level:1,xp:0,need:xpNeed(1),pendingLv:0,timers:{},auraT:0,opts:null,chooseT:0,dmgDone:0,trail:[],combo:0},lobby.heroes?(lp.hero||(window.HX&&window.HX.hero)||'neon'):null)} // 네온 서바이벌 협동에서만 히어로 시작 장비 적용
 function swapIn(p){P=p;if(p.trail){G.trail=p.trail;G.combo=p.combo|0}G.level=p.level;G.xp=p.xp;G.need=p.need;G.pendingLv=p.pendingLv;G.timers=p.timers;G.auraT=p.auraT}
 function swapOut(p){if(p.trail){p.trail=G.trail;p.combo=G.combo}p.level=G.level;p.xp=G.xp;p.need=G.need;p.pendingLv=G.pendingLv;p.timers=G.timers;p.auraT=G.auraT}
+function coopMode(){const m=(window.HX&&window.HX.coopMode)||'endless';return (m==='ta'||m==='randWep')?m:'endless'}
 function tryStart(){if(lobby.story){if(window.__hxStoryOnline)__hxStoryOnline.start();return}if(lobby.heroes){hostStart();return}if(lobby.diff==='vs'){hostStart();return}if(lobby.players.length<=1){$('raidConfirm').classList.add('show');return}hostStart()}
 function hostStart(){lobby.diff=RDIFF[lobby.diff]?lobby.diff:'normal';if(lobby.diff==='vs'){hostStartVs();return}
   if(lobby.diff==='gift'){hostStartGift();return}
   showOv(null);beginEngine(lobby.diff);RP=lobby.players.map(mkPlayer);raidFillAi();const n=RP.length; // v117 빈 자리 AI · 인원 보정에 AI 포함(v99 규칙)
   const cz=lobby.diff==='crazy',story=lobby.diff==='story'||cz;R={host:true,crazy:cz?1:0,t:0,phase:story?'story':'wave1',diff:story?'story':lobby.diff,n,spawnAcc:0,bossAt:story?180:300,boss2At:null,boss:null,tele:[],waves:[],banner:null,votes:{},nextElite:cz?Math.round(NUM.eliteEvery*0.5):NUM.eliteEvery,lastElite:-1e9,evI:0,storyI:story?0:null};
-  if(lobby.heroes){R.phase='endless';R.endless=1;R.endlessAt=0;R.bossAt=1e9;R.boss2At=null;R.nextElite=Math.max(24,45-5*(RP.length-1));R.lastElite=-1e9;R.n=RP.length;R.heroesV=1;R.endBossAt=300;window.__raidMd={name:'무한 모드',col:'#4df3ff'}}
+  if(lobby.heroes){R.n=RP.length;R.heroesV=1;R.lastElite=-1e9;R.boss2At=null;R.endBossAt=null;R.diff='normal';R.nextElite=Math.max(24,45-5*(RP.length-1));
+    const hm=(window.__HX_COOP&&window.__HX_COOP[lobby.mode])?lobby.mode:coopMode(); // 로비에서 방장이 고른 모드 우선
+    if(hm==='ta'){R.ta=1;R.taWave=1;R.taK0=0;R.taLimit=HM_TA_LIMIT;R.taNeed=raidTaNeed(1);R.taBoss=0;R.taDone=0;R.taFail='';R.phase='ta1';R.bossAt=1e9;R.nextElite=1e9;window.__raidMd={name:'타임어택',col:'#ff8c3a'};
+      G.hm='ta';G.hmLimit=HM_TA_LIMIT;G.hmWave=1;G.hmK0=0;G.hmNeed=R.taNeed;G.hmBoss=0;G.hmDone=0;G.hmFail='';G.hmClear=0;
+      for(const p of RP){p.xp=Math.round((p.need||1)*0.55)}} // 솔로 타임어택과 같은 초반 레벨업 템포
+    else if(hm==='randWep'){R.rw=1;R.phase='wave1';R.bossAt=300;G.rwNext=RW_INT;R.nextElite=Math.max(24,45-5*(RP.length-1));window.__raidMd={name:'랜덤 무기',col:'#ff9a5d'}}
+    else{R.phase='endless';R.endless=1;R.endlessAt=0;R.bossAt=1e9;R.endBossAt=300;window.__raidMd={name:'무한 모드',col:'#4df3ff'}}}
   if(takeGod()){const me=RP.find(p=>p.id===myId);if(me)me.god=true}
-  swapIn(RP[0]);bcast({t:'start',diff:R.diff,cz:R.crazy?1:0,si:R.storyI,ba:R.bossAt,hx:lobby.heroes?1:0});state='raid';setRaidUI(true);
-  if(lobby.heroes){rbanner('∞ 무한 모드 시작! 캐릭터 레벨 무제한','#4df3ff',4);return}
+  swapIn(RP[0]);bcast({t:'start',diff:R.diff,cz:R.crazy?1:0,si:R.storyI,ba:R.bossAt,hx:lobby.heroes?1:0,md:lobby.heroes?((window.__HX_COOP&&window.__HX_COOP[lobby.mode])?lobby.mode:coopMode()):null,n:n});state='raid';setRaidUI(true);
+  if(lobby.heroes){const _hm=(window.__HX_COOP&&window.__HX_COOP[lobby.mode])?lobby.mode:coopMode();rbanner(_hm==='ta'?'⏱ 타임어택 시작! 2분 안에 5웨이브 + 최종 보스':_hm==='randWep'?'랜덤 무기 시작! 30초마다 주 무기 교체':(RP.length+'인 무한 모드 시작! 캐릭터 레벨 무제한'),_hm==='ta'?'#ff8c3a':_hm==='randWep'?'#ff9a5d':'#4df3ff',4);return}
   if(R.phase==='story'){storyOpen();rbanner(R.crazy?'크레이지 레이드 시작! 3분을 버티세요':'레이드 시작! 3분을 버티세요',R.crazy?'#ff00e5':'#c77dff')}else if(lobby.diff==='tower')rbanner('레이드 타워디펜스! 타워를 지키세요','#7dff6b');else rbanner('레이드 시작! 5분을 버티세요','#4df3ff')}
 
 // ---------- v138 레이드 「제작자의 선물」 (힐링/킬링) ----------
@@ -2993,18 +3039,20 @@ function hurtP(p,d){if(p.dead||p.inv>0||p.god||R.god||(R&&(R.phase==='story'||R.
 function reviveP(p){const ps=alive();const tw=isTower()&&G.tower;if(!ps.length&&!tw)return;const t=tw||ps[(Math.random()*ps.length)|0];const a=Math.random()*Math.PI*2,rad=tw?170:50;p.x=t.x+Math.cos(a)*rad;p.y=t.y+Math.sin(a)*rad;p.dead=false;p.down=false;p.reviveT=0;p.hp=tw?p.maxHp:Math.max(1,Math.round(p.maxHp*0.5));p.inv=tw?2.8:3;p.trail=[];rings.push({x:p.x,y:p.y,r:0,max:120,t:0,dur:0.5,c:p.col});burst(p.x,p.y,p.col,40,260,0.8,4);rbanner(p.name+' 부활!','#7dffb0',2)}
 function addTele(o){o.t=0;R.tele.push(o)}
 function raidNK(){return (R&&R.diff!=='vs'&&R.diff!=='tower')?Math.max(1,Math.min(4,R.n|0||1)):0} // v102 일반/스토리 레이드 인원수(타워·VS=0)
-function makeBoss(kind,opt){const N=NUM[kind];const ps=alive();const c=ps[0]||{x:0,y:0};let hp=N.hp*NUM.scale(R.n)*(raidNK()?1.5:1)*(H_()?NUM.hard.bossHp:1)*1.3; // v103 레이드 보스 기본 x1.5, 인원 보정은 v99 그대로
+function makeBoss(kind,opt){const N=NUM[kind];const ps=alive();const c=(opt&&opt.x!=null)?{x:opt.x,y:opt.y}:(ps[0]||{x:0,y:0});let hp=N.hp*NUM.scale(R.n)*(raidNK()?1.5:1)*(H_()?NUM.hard.bossHp:1)*1.3; // v103 레이드 보스 기본 x1.5, 인원 보정은 v99 그대로
+  if(R.heroesV)hp*=raidPartyScale(R.n).boss; // v13 인원수 비례 보스 체력 (1인 = 그대로)
   if(R.diff==='story')hp*=(R.storyHard?3.0:1.3);
   if(R.crazy)hp*=1.8; // v107 레이드 크레이지
   if(R.diff!=='vs')hp*=1.3; // v71
   if(R.diff!=='vs')hp*=RAID_DENS.bossHp; // v120 레이드 보스 체력 -28% (피해·패턴 그대로)
   if(R.diff==='normal'&&!R.crazy){if(kind==='kangsan')hp=50000;else if(kind==='god')hp=100000}
   if(R.diff==='gift')hp=giftBossHp(kind,hp); // v138 // v124 일반: 강산 5만 · God 10만 고정(인원 무관)
-  const b={type:'raidboss',kind,name:kind==='chabak'?CHABAK_NAME:kind==='god'?'God':kind==='gozara'?'고자라':(R.diff==='story'||R.diff==='gift'?'강산':'차박후 강똥원 원비 강산'),x:clamp(c.x+520,-WH+200,WH-200),y:clamp(c.y-200,-WH+200,WH-200),r:N.r,hp,maxHp:hp,mode:'chase',mt:2.5,face:-1,flash:0,kbx:0,kby:0,kbRes:0,xp:0,
+  if(opt&&opt.hp)hp=opt.hp; // v13 타임어택 최종 보스: 인원수로 계산한 고정 체력
+  const b={type:'raidboss',kind,name:(opt&&opt.name)||(kind==='chabak'?CHABAK_NAME:kind==='god'?'God':kind==='gozara'?'고자라':(R.diff==='story'||R.diff==='gift'?'강산':'차박후 강똥원 원비 강산')),x:(opt&&opt.x!=null)?opt.x:clamp(c.x+520,-WH+200,WH-200),y:(opt&&opt.y!=null)?opt.y:clamp(c.y-200,-WH+200,WH-200),r:N.r,hp,maxHp:hp,mode:'chase',mt:2.5,face:-1,flash:0,kbx:0,kby:0,kbRes:0,xp:0,
     orbT:-9,slowT:0,dead:false,enr:false,z:0,cyc:0,spd:0,dmg:0};
   R.boss=b;enemies.push(b);QM=Math.max(58,N.r+10);
-  if(kind==='gozara')R.gozRush=1; // v99
-  if(!(opt&&opt.silent)){if(kind==='gozara')rbanner('⚠ 레이드 보스 「고자라」 출현! ⚠','#ff2e63',4);else if(R.diff==='story'||R.diff==='gift')rbanner('⚠ 레이드 보스 「강산」 출현! ⚠','#ff8c3a',4);else rbanner('세상을 정화시켜야한다.','#ff8c3a',5)}S.boss()}
+  if(kind==='gozara'&&!(opt&&opt.noRush))R.gozRush=1; // v99
+  if(!(opt&&opt.silent)){if(kind==='gozara')rbanner('⚠ '+(b.name||'레이드 보스 「고자라」')+' 출현! ⚠','#ff2e63',4);else if(R.diff==='story'||R.diff==='gift')rbanner('⚠ 레이드 보스 「강산」 출현! ⚠','#ff8c3a',4);else rbanner('세상을 정화시켜야한다.','#ff8c3a',5)}S.boss()}
 // v108 God: 고자라(slam·chase2·wave·breath) + 강산(dash·slam3·barrage) 전 패턴 + 고유 7종
 const GOD_POOL=['pillar','slam','dash','halo','breath','barrage','sweep','slam3','wave','worship','dash','judge','chase2','pull','slam','cross'];
 function segD(px,py,t){const vx=t.x2-t.x,vy=t.y2-t.y,l2=vx*vx+vy*vy||1;let u=((px-t.x)*vx+(py-t.y)*vy)/l2;u=u<0?0:u>1?1:u;return Math.hypot(t.x+vx*u-px,t.y+vy*u-py)}
@@ -3028,7 +3076,7 @@ function godMode(b,N,dt){const m=b.mode,enr=b.enr?1.3:1;
   if(m==='gWorship'){if(b.mt<=0){for(const q of b.wp||[]){if(enemies.length>=1100)break;spawnEnemy(Math.random()<0.5?'charger':'grunt',q[0],q[1])}b.wp=null;b.mode='rest';b.mt=0.8}return true}
   if(m==='gPull'){for(const p of alive()){const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy)||1;if(d<1200&&d>b.r*0.5){const s2=Math.min(d,160*dt);p.x+=dx/d*s2;p.y+=dy/d*s2}}if(b.mt<=0){addShake(14);b.mode='rest';b.mt=1.2}return true}
   return false}
-function bdm(){const rn=raidNK();return (H_()?NUM.hard.bossDmg:1)*(rn?1.3:1)*(R&&R.crazy?1.5:1)*(R&&R.gift==='kill'?1.5*1.25:1)} // v138 킬링 보스 피해 = 크레이지 x1.25
+function bdm(){const rn=raidNK();return (H_()?NUM.hard.bossDmg:1)*(rn?1.3:1)*(R&&R.crazy?1.5:1)*(R&&R.gift==='kill'?1.5*1.25:1)*(R&&R.heroesV?raidPartyScale(R.n).dmg:1)} // v138 킬링 보스 피해 = 크레이지 x1.25
 function bossAI(dt){const b=R.boss,N=NUM[b.kind],tg=nearestP(b.x,b.y);if(!tg)return;b.flash-=dt;
   const hs=(H_()?NUM.hard.bossSpd:1)*(R.gift==='kill'?1.12:1);
   if(b.kind==='kangsan'&&!b.enr&&b.hp<=b.maxHp*0.5){b.enr=true;rbanner('강산 격노! 더 빠르고 강해진다!','#ff2e63',3);b.mode='rest';b.mt=1.2}
@@ -3074,6 +3122,69 @@ function vote(p){if(R.phase!=='inter'||p.dead)return;R.votes[p.id]=1;if(R.afterK
 function gozRushBurst(){if(!R||R.gozBurst)return;R.gozBurst=1;R.gozRush=1;const ps=alive();const c=ps[0]||{x:0,y:0};const n=Math.round(74+16*(R.n||1)); // v103 v99(40+16n)+34 동일, v99 고자라 출현 시 한꺼번에
   for(let i=0;i<n;i++){const a=i/n*TAU+rand(-0.06,0.06),d=440+rand(0,200),ty=pickType();spawnEnemy(ty,clamp(c.x+Math.cos(a)*d,-WH+20,WH-20),clamp(c.y+Math.sin(a)*d,-WH+20,WH-20))}}
 const RAID_DENS={rate:1.3,cap:1.25,ceil:1100,rush:1.3,bossHp:0.72}; // v120 레이드 난이도: 적 수↑(체력·피해는 그대로), 보스 체력 -28%
+// ================== v13 협동 랜덤 무기 · 타임어택 ==================
+// 랜덤 무기: 30초마다 모든 플레이어(사람·AI)의 주 무기를 무작위 교체, 레벨 유지
+function rwSwapFor(p){
+  if(!p||!p.wOrder||p.left)return null;
+  const cur=rwMainId(p),pool=rwPool().filter(id=>id!==cur);
+  if(!pool.length)return cur;
+  const nid=pool[(Math.random()*pool.length)|0];
+  const lv=Math.max(1,cur?(p.weapons[cur]|0)||1:1);
+  const weapons={},order=[];let done=false;
+  for(const id of p.wOrder){
+    if(WEAPONS[id]&&!SUB_W.has(id)){if(!done){order.push(nid);done=true}else if(id!==nid)order.push(id)} // v13: 두 번째 주 무기는 유지
+    else order.push(id);
+  }
+  if(!done)order.unshift(nid);
+  for(const id of order)weapons[id]=id===nid?Math.min(lv,WEAPONS[nid].lv.length):((p.weapons[id]|0)||1);
+  p.weapons=weapons;p.wOrder=order;if(p.timers)p.timers[nid]=0.2;
+  return nid;
+}
+function rwNotify(p,nid){const Wd=WEAPONS[nid];if(!Wd||!p)return;if(p.id!==(window.__hxCtlId||myId))return; // 내 화면에만 표시(스냅샷 미전송)
+  try{dmgText(p.x,p.y-38,Wd.name,Wd.color||'#ff9a5d',20,true);rings.push({x:p.x,y:p.y,r:0,max:96,t:0,dur:0.45,c:Wd.color||'#ff9a5d'})}catch(e){}}
+function raidRwTick(){
+  if(!R||!R.rw)return;
+  if(R.rwNext==null)R.rwNext=RW_INT;
+  let guard=0;
+  while(R.t>=R.rwNext&&guard++<8){R.rwNext+=RW_INT;G.rwNext=R.rwNext;
+    for(const p of RP){if(p.left)continue;const nid=rwSwapFor(p);if(nid)rwNotify(p,nid)}}
+}
+// 타임어택: 2분 · 5웨이브 · 최종 보스 (웨이브 필요 처치 수는 인원수에 비례해 늘어난다)
+function taNeedK(){const n=Math.max(1,Math.min(4,(R&&R.n)||1));return 1+0.55*(n-1)}
+function raidTaNeed(w){const i=Math.max(0,Math.min(HM_TA_WAVES.length-1,(w|0)-1));return Math.round(HM_TA_WAVES[i]*taNeedK())}
+function taRing(n){
+  const ps=alive();if(!ps.length)return;
+  const v=viewHalf(),d=Math.hypot(v.w,v.h)+60,per=Math.max(1,Math.ceil(n/ps.length));
+  for(const p of ps){
+    for(let i=0;i<per;i++){const a=i/per*TAU+rand(-0.09,0.09),r=d+rand(0,170);
+      const ty=(i%7===0)?'charger':pickType();
+      spawnEnemy(ty,clamp(p.x+Math.cos(a)*r,-WH+20,WH-20),clamp(p.y+Math.sin(a)*r,-WH+20,WH-20))}
+    rings.push({x:p.x,y:p.y,r:0,max:d,t:0,dur:0.75,c:'#ff8c3a'});
+  }
+  addShake(4);
+}
+function taSpawnBoss(){
+  const ps=alive(),an=ps[0]||{x:0,y:0};
+  const a=rand(0,TAU),d=660,maxr=WH-260;
+  const bx=clamp(an.x+Math.cos(a)*d,-maxr,maxr),by=clamp(an.y+Math.sin(a)*d,-maxr,maxr);
+  const N=Math.max(1,Math.min(4,R.n||1));
+  const hp=Math.round(HM_TA_BOSS_HP*(1+0.85*(N-1)));
+  makeBoss('gozara',{hp:hp,x:bx,y:by,name:'최종 보스 · 타임어택',noRush:true});
+  rbanner('🔥 최종 보스! 처치하면 클리어 🔥','#ff2e63',4);
+}
+function raidTaTick(dt){
+  if(!R||!R.ta||R.taDone)return;
+  G.hm='ta';G.hmLimit=R.taLimit;G.hmWave=R.taWave;G.hmK0=R.taK0;G.hmNeed=R.taNeed;G.hmBoss=R.taBoss;G.hmDone=R.taDone;G.hmFail=R.taFail||'';
+  if(R.taBoss)return;
+  if(R.t>=R.taLimit){R.taDone=1;R.taFail='time';R.phase='fail';R.banner=null;G.hmDone=1;G.hmFail='time';return}
+  if(G.kills-R.taK0>=R.taNeed){
+    R.taK0=G.kills;
+    if(R.taWave<HM_TA_WAVES.length){R.taWave++;R.taNeed=raidTaNeed(R.taWave);R.phase='ta'+R.taWave;taRing(14+6*R.taWave);rbanner('WAVE '+R.taWave+' / '+HM_TA_WAVES.length+' · '+R.taNeed+'마리','#ff8c3a',2.6);try{S.level()}catch(e){}}
+    else{R.taBoss=1;R.phase='taBoss';taSpawnBoss()}
+  }
+}
+// 타임어택 전용 스폰 보정(빽빽하게)
+function raidTaRate(){return R&&R.ta?1.35:1}
 function raidSpawner(dt){if(R.diff==='gift'){giftSpawner(dt);return}const st=diffT();const hm=isHard()?1.55:1;const tdRush=R.diff==='tower'&&st>=300;let rate=(0.8+st*0.012+Math.pow(st/60,2)*0.3)*hm*NUM.mobRateMul*(R.heroesV?(0.7+0.3*R.n):(0.75+0.25*R.n))*1.2;
   if(R.diff!=='vs'&&R.diff!=='tower')rate*=1.5; // v68 레이드 적 1.5배 (타워는 자체 배율)
   if(R.diff==='tower')rate*=1.25*(tdRush?3.9+(st-300)/32:1);
@@ -3084,9 +3195,10 @@ function raidSpawner(dt){if(R.diff==='gift'){giftSpawner(dt);return}const st=dif
   if(R.godArmy&&R.diff==='story')rate*=ARMY.rate; // v109
   if(R.endless)rate*=1+(ENDLESS.rate-1)*enK();
   if(R.diff==='normal'&&R.surge)rate*=R.surge>=3?3.5:2; // v123 일반: 2구간 x2, 3구간~ x3.5
-  if(R.heroesV){rate*=0.5} // 네온 서바이벌 협동: 인원 배율과 함께 조정(1P<2P<3P<4P)
+  if(R.heroesV){rate*=0.5*raidPartyScale(R.n).rate} // 네온 서바이벌 협동: 인원 배율과 함께 조정(1P<2P<3P<4P) · v13 계단식 상승
+  if(R.ta)rate*=raidTaRate(); // v13 타임어택: 2분 안에 5웨이브를 밀 수 있게 밀도 상승
   rate*=SPWN;if(R.diff!=='vs')rate*=RAID_DENS.rate; // v120 레이드 전 모드 적 수 증가(인원 무관 동일)
-  let cap=Math.round((R.godArmy&&R.diff==='story'?ARMY.cap:R.endless?1+(ENDLESS.cap-1)*enK():1)*Math.min(R.diff==='tower'?(tdRush?340:220):isHard()?640:520,R.diff==='tower'?(24+st*0.55+(tdRush?90+(st-300)*0.5:0)):(((isHard()?46:30)+st*(isHard()?1.3:1.0))*1.5*(R.diff!=='vs'?1.5:1)))*SPWN*(R.gozRush?1.7:1));if(R.diff!=='vs')cap=Math.max(cap,Math.min(RAID_DENS.ceil,Math.round(cap*RAID_DENS.cap)));if(R.heroesV)cap=Math.round(cap*(1+0.12*((R.n||1)-1)));if(R.diff==='normal'&&R.surge)cap=Math.max(cap,Math.min(R.surge>=3?1700:1450,Math.round(cap*(R.surge>=3?1.5:1.25)))); // v120 상한도 늘림(최대 ceil까지, 기존보다 낮아지지 않음)
+  let cap=Math.round((R.godArmy&&R.diff==='story'?ARMY.cap:R.endless?1+(ENDLESS.cap-1)*enK():1)*Math.min(R.diff==='tower'?(tdRush?340:220):isHard()?640:520,R.diff==='tower'?(24+st*0.55+(tdRush?90+(st-300)*0.5:0)):(((isHard()?46:30)+st*(isHard()?1.3:1.0))*1.5*(R.diff!=='vs'?1.5:1)))*SPWN*(R.gozRush?1.7:1));if(R.diff!=='vs')cap=Math.max(cap,Math.min(RAID_DENS.ceil,Math.round(cap*RAID_DENS.cap)));if(R.heroesV)cap=Math.round(cap*(1+0.12*((R.n||1)-1))*raidPartyScale(R.n).cap);if(R.diff==='normal'&&R.surge)cap=Math.max(cap,Math.min(R.surge>=3?1700:1450,Math.round(cap*(R.surge>=3?1.5:1.25)))); // v120 상한도 늘림(최대 ceil까지, 기존보다 낮아지지 않음)
   if(R.armyBanAt&&R.t>=R.armyBanAt){R.armyBanAt=0;rbanner('⚠ 신의 군대가 몰려온다! 난이도 급상승 ⚠','#ff5a5a',4)}
   if(R.capBanAt&&R.t>=R.capBanAt){R.capBanAt=0;rbanner(R.crazy?'메이데이 +1 충전! (최대 +1)':'레벨 한도 해제! 무기·패시브 Lv10 · 메이데이 +1','#7dffb3',4)}
   R.spawnAcc+=rate*dt;const ps=alive();if(!ps.length&&!(R.diff==='tower'&&G.tower&&G.tower.hp>0))return;
@@ -3102,7 +3214,7 @@ const eEvery=()=>R.godArmy?ARMY.eliteEvery:R.endless?NUM.eliteEvery+(ENDLESS.eli
 const eGap=()=>R.godArmy?ARMY.eliteGap:R.endless?NUM.eliteMinGap+(ENDLESS.eliteGap-NUM.eliteMinGap)*enK():NUM.eliteMinGap;
 // 엘리트 중복 방지: 호스트만, 웨이브 단계에서만, 살아 있는 엘리트 없음 + 최소 간격
 function canElite(ex){return !!(R&&R.host&&(R.phase==='wave1'||R.phase==='wave2'||R.phase==='endless'||(R.godArmy&&R.phase==='wave3'))&&R.t-R.lastElite>=eGap()&&!enemies.some(e=>e!==ex&&e.type==='elite'&&!e.dead))}
-function eliteSpawned(e){R.lastElite=R.t;R.nextElite=Math.max(R.nextElite,R.t+eGap());R.eliteCount=(R.eliteCount||0)+1;const sc=0.6+0.4*R.n;e.hp*=sc;e.maxHp*=sc}
+function eliteSpawned(e){R.lastElite=R.t;R.nextElite=Math.max(R.nextElite,R.t+eGap());R.eliteCount=(R.eliteCount||0)+1;const sc=(0.6+0.4*R.n)*(R.heroesV?raidPartyScale(R.n).hp:1);e.hp*=sc;e.maxHp*=sc}
 // 일반 모드 이벤트(원본 updateEvents 그대로) — 호스트에서 기준 플레이어를 돌아가며 P로 두고 실행, 플레이어 피해/끌림은 전원 적용
 function raidEvents(dt){const ps=alive();if(!ps.length||R.phase==='ending')return;const prevEv=G.ev;
   P=ps[(R.evI++)%ps.length];const bossE=enemies.filter(e=>e.type==='raidboss');if(bossE.length)enemies=enemies.filter(e=>e.type!=='raidboss');
@@ -3138,6 +3250,8 @@ function hostUpdate(dt){
   if(R.phase==='ending'){R.endT-=dt;if(R.banner)R.banner.t-=dt;if(R.endT<=0){R.phase='clear';R.banner=null}return}
   for(const r of rings)if(r.fo){r.x=r.fo.x;r.y=r.fo.y}
   R.t+=dt;G.t=R.t;G.dropCd-=dt;tickXpDie(dt);
+  if(R.rw)raidRwTick();
+  if(R.ta){raidTaTick(dt);if(R.phase==='fail'){if(R.banner)R.banner.t-=dt;return}}
   if(isTower())updateTower(dt);
   if(R.endless&&R.host&&R.phase==='endless'&&!R.boss&&R.endBossAt!=null&&R.t>=R.endBossAt){R.endBossAt=null;makeBoss('gozara')}
   if(R.phase==='wave1'&&R.t>=R.bossAt){
@@ -3246,7 +3360,9 @@ function hostUpdate(dt){
   else if(R.boss){const b=R.boss;if(!b.dead&&b.hp>0)bossAI(dt);
     if(b.dead||b.hp<=0){const k=b.kind;b.dead=true;for(const q of RP)if(!q.left){cryTo(q.id,R.solo?20:R.crazy?80:50,'clear')}R.boss=null;R.tele=[];R.waves=[];ebullets=[];QM=58;rings.push({x:b.x,y:b.y,r:0,max:400,t:0,dur:0.8,c:'#ffd84d'});burst(b.x,b.y,'#ffd84d',90,420,1,5);
       if(k==='gozara'){for(let i=0;i<30;i++)dropGem(b.x+rand(-90,90),b.y+rand(-90,90),8);pickups.push({type:'chest',x:b.x,y:b.y,t:0});
-        if(R.endless){R.phase='endless';R.endBossAt=R.t+300;R.nextElite=Math.max(R.nextElite||0,R.t+30);rbanner('∞ 무한 모드 · 5분 뒤 다음 보스','#ff00e5',4);if(window.__hxUnlock)try{__hxUnlock.boss()}catch(_){}}
+        if(R.ta){R.taDone=1;R.phase='clear';G.hmDone=1;G.hmClear=1;R.banner=null;for(const q of RP)if(!q.left)cryTo(q.id,80,'clear');rbanner('⏱ 타임어택 클리어!','#ffd84d',5)} // v13 타임어택 최종 보스 처치
+        else if(R.rw){R.phase='clear';R.banner=null;for(const q of RP)if(!q.left)cryTo(q.id,60,'clear');rbanner('🔄 랜덤 무기 클리어!','#ffd84d',5)} // v13 랜덤 무기 5분 보스 처치
+        else if(R.endless){R.phase='endless';R.endBossAt=R.t+300;R.nextElite=Math.max(R.nextElite||0,R.t+30);rbanner('∞ 무한 모드 · 5분 뒤 다음 보스','#ff00e5',4);if(window.__hxUnlock)try{__hxUnlock.boss()}catch(_){}}
         else if(R.diff==='story'&&!(R.s4&&R.s4.done))story4Begin();else if(R.diff==='gift')giftBossDown(k,b);else{R.phase='inter';R.votes={}}}
       else if(k==='kangsan'&&R.diff==='story'&&!(R.s6&&R.s6.done)){for(let i=0;i<30;i++)dropGem(b.x+rand(-90,90),b.y+rand(-90,90),8);pickups.push({type:'chest',x:b.x,y:b.y,t:0});story6Begin()}
       else if(k==='god'&&R.diff==='story'&&!(R.s7&&R.s7.done))story7Begin(b);
@@ -3278,7 +3394,7 @@ const e1=v=>B64[clamp(v|0,0,63)],e2=v=>{v=clamp(Math.round(v)+2048,0,4095);retur
 const d1=(S,i)=>B64D[S.charCodeAt(i)],d2=(S,i)=>(B64D[S.charCodeAt(i)]<<6|B64D[S.charCodeAt(i+1)])-2048,d3=(S,i)=>(B64D[S.charCodeAt(i)]<<12|B64D[S.charCodeAt(i+1)]<<6|B64D[S.charCodeAt(i+2)])-131072;
 const wrapA=a=>{a=a%TAU;if(a>Math.PI)a-=TAU;if(a<-Math.PI)a+=TAU;return a};
 const HPT=new Set(['elite','brute','boss']);
-const STK=['diff','k','b2','v','bn','gb','TR','RV','LF','CL','EV','PU','MN','MT','RG','ZP','BM','TL','W','BS','GM','AM'];
+const STK=['diff','k','b2','v','bn','gb','TR','RV','LF','CL','EV','PU','MN','MT','RG','ZP','BM','TL','W','BS','GM','AM','TA','RWN'];
 // 게스트별 스냅샷: 게스트 화면(+여유) 밖 엔티티 제외, 좌표 정수/상대좌표, 변하지 않은 필드는 생략(신뢰성 있는 순서 채널), 느린 데이터는 ~5Hz
 function snapFor(c){const sn=c._sn=(c._sn||0)+1;const full=sn%30===1,slow=full||sn%3===1;const pk=c._pk=c._pk||{},last=c._ls=c._ls||{};
   const me=RP.find(p=>p.id===c.pid);const fp=(me&&!me.dead?me:(RP.find(p=>!p.dead)||me||RP[0]));
@@ -3300,13 +3416,18 @@ function snapFor(c){const sn=c._sn=(c._sn||0)+1;const full=sn%30===1,slow=full||
   ZP:zaps.filter(z=>z.pts.length&&inV(z.pts[0].x,z.pts[0].y,300)).map(z=>[z.pts.map(q=>[r1(q.x),r1(q.y)]),r2(z.t)]),BM:beams.map(b=>[r1(b.x1),r1(b.y1),r1(b.x2),r1(b.y2),r2(b.t),b.dur,r2(b.w)]),FA:RP.map(p=>p.weapons&&p.weapons.flame&&p.flA!=null?r2(p.flA):null),
   TL:R.tele.map(t=>[t.k,r1(t.x),r1(t.y),r1(t.r||0),r1(t.x2||0),r1(t.y2||0),r1(t.w||0),r2(t.t),r2(t.warn),t.col]),W:R.waves.map(w=>[r1(w.x),r1(w.y),r1(w.r)]),
   BS:R.boss?[R.boss.kind,0,r1(R.boss.x),r1(R.boss.y),R.boss.r,r1(R.boss.hp),r1(R.boss.maxHp),R.boss.mode,R.boss.face,R.boss.flash>0?1:0,R.boss.enr?1:0,r1(R.boss.z)]:null};
+  if(R.ta)o.TA=[R.taWave|0,R.taK0|0,R.taNeed|0,R.taBoss?1:0,R.taDone?1:0,R.taLimit|0,R.taFail==='time'?1:0]; // v13 타임어택 웨이브/시간 동기화
+  if(R.rw)o.RWN=[1,r2(R.rwNext||0)]; // v13 랜덤 무기 교체 시각 동기화
   if(slow){const GM=[];for(const g of gems){if(GM.length>=1500)break;if(inV(g.x,g.y,220)||(me&&g.to===me.id)||(g.mag&&inV(g.x,g.y,480)))GM.push(r1(g.x),r1(g.y),g.v|0)}o.GM=GM;
     o.AM=RP.map(p=>p.aim&&!p.dead?[r1(p.aim[0]),r1(p.aim[1])]:0);o.PU=pickups.filter(i=>inV(i.x,i.y,150)).map(i=>[i.type,r1(i.x),r1(i.y),r2(i.t)]);o.MN=mines.filter(m=>inV(m.x,m.y,150)).map(m=>[r1(m.x),r1(m.y),r2(m.t),m.sk?1:0])}
   for(const k of STK){if(!(k in o))continue;const js=JSON.stringify(o[k]);if(!full&&last[k]===js)delete o[k];else last[k]=js}
   return o}
 function sendSnaps(){for(const c of conns)if(c.open&&!(c.metadata&&c.metadata.probe))try{c.send(snapFor(c))}catch(e){}}
 let lastMyHp=null;
-function applySnap(d){R.t=d.T;G.t=d.T;R.phase=d.ph;R.diff=d.diff;if(d.TW){if(!G.tower)G.tower={x:0,y:0,r:80,cd:0,pulse:0,rot:0,flash:0,up:{},hp:3000,maxHp:3000};G.tower.hp=d.TW.hp;G.tower.maxHp=d.TW.mx;G.tower.flash=d.TW.fl;G.tower.rot=d.TW.rot;G.tower.up=d.TW.up||G.tower.up||{};G.cores=d.TW.co|0;if(d.TW.ru)G.tdRush=true;tdSyncBtn()}if(d.ba!=null)R.bossAt=d.ba;if(d.si!=null){R.storyI=d.si;if(R.diff==='story'&&!(d.s3&&d.s3.stage&&d.s3.stage!=='done')&&!(d.s4&&d.s4.stage&&d.s4.stage!=='done')&&!(d.s5&&d.s5.stage&&d.s5.stage!=='done')){if(storyActive())storyRender();else if(!(R.s3&&(R.s3.stage==='lines'||R.s3.stage==='after'||R.s3.stage==='bossdlg'))&&!(R.s4&&R.s4.stage==='dlg')&&!(R.s5&&R.s5.stage&&R.s5.stage!=='done')&&!(R.s6&&R.s6.stage==='dlg')&&!(R.s7&&(R.s7.stage==='dlg'||R.s7.stage==='last')))storyHide()}}const _sc=(k,o)=>!!o&&(!R[k]||R[k].stage!==o.stage||(R[k].i|0)!==(o.i|0)); // v111 게스트 대사: 단계가 바뀔 때만 적용
+function applySnap(d){R.t=d.T;G.t=d.T;R.phase=d.ph;R.diff=d.diff;
+  if(d.RWN){R.rw=d.RWN[0]?1:0;R.rwNext=d.RWN[1];G.rwNext=d.RWN[1]} // v13 랜덤 무기: 게스트도 교체 카운트다운 표시
+  if(d.TA){R.ta=1;R.taWave=d.TA[0];R.taK0=d.TA[1];R.taNeed=d.TA[2];R.taBoss=d.TA[3];R.taDone=d.TA[4];R.taLimit=d.TA[5];R.taFail=d.TA[6]?'time':'';G.hm='ta';G.hmLimit=R.taLimit;G.hmWave=R.taWave;G.hmK0=R.taK0;G.hmNeed=R.taNeed;G.hmBoss=R.taBoss;G.hmDone=R.taDone;G.hmFail=R.taFail;G.hmClear=(R.phase==='clear')?1:0} // v13 타임어택 진행 동기화
+  if(d.TW){if(!G.tower)G.tower={x:0,y:0,r:80,cd:0,pulse:0,rot:0,flash:0,up:{},hp:3000,maxHp:3000};G.tower.hp=d.TW.hp;G.tower.maxHp=d.TW.mx;G.tower.flash=d.TW.fl;G.tower.rot=d.TW.rot;G.tower.up=d.TW.up||G.tower.up||{};G.cores=d.TW.co|0;if(d.TW.ru)G.tdRush=true;tdSyncBtn()}if(d.ba!=null)R.bossAt=d.ba;if(d.si!=null){R.storyI=d.si;if(R.diff==='story'&&!(d.s3&&d.s3.stage&&d.s3.stage!=='done')&&!(d.s4&&d.s4.stage&&d.s4.stage!=='done')&&!(d.s5&&d.s5.stage&&d.s5.stage!=='done')){if(storyActive())storyRender();else if(!(R.s3&&(R.s3.stage==='lines'||R.s3.stage==='after'||R.s3.stage==='bossdlg'))&&!(R.s4&&R.s4.stage==='dlg')&&!(R.s5&&R.s5.stage&&R.s5.stage!=='done')&&!(R.s6&&R.s6.stage==='dlg')&&!(R.s7&&(R.s7.stage==='dlg'||R.s7.stage==='last')))storyHide()}}const _sc=(k,o)=>!!o&&(!R[k]||R[k].stage!==o.stage||(R[k].i|0)!==(o.i|0)); // v111 게스트 대사: 단계가 바뀔 때만 적용
   const _sf={s3:()=>story3OnMsg(d.s3),s4:()=>story4OnMsg(Object.assign({},d.s4,{pMax6:d.pMax6,hard:d.hard,skLock:d.skLock})),s5:()=>story5OnMsg(Object.assign({},d.s5,{pMax7:d.pMax7,wMax6:d.wMax6,pMax6:d.pMax6,skLock:d.skLock})),s6:()=>story6OnMsg(d.s6),s7:()=>story7OnMsg(d.s7)};let _ch='';
   for(const k of ['s3','s4','s5','s6','s7'])if(_sc(k,d[k])){_sf[k]();_ch=k}
   if(_ch)for(const k of ['s7','s6','s5','s4','s3']){const o=d[k];if(o&&o.stage&&o.stage!=='done'){if(k!==_ch)_sf[k]();break}} // 이전 단계의 'done'이 현재 대사를 끄지 않도록 최신 단계를 다시 표시
@@ -3314,7 +3435,9 @@ function applySnap(d){R.t=d.T;G.t=d.T;R.phase=d.ph;R.diff=d.diff;if(d.TW){if(!G.
   if(d.gb&&(!banner||banner.txt!==d.gb[0]))banner={txt:d.gb[0],col:d.gb[1],t:d.gb[2]};
   const old={};for(const p of RP)old[p.id]=p;const OX=d.O?d.O[0]:0,OY=d.O?d.O[1]:0;
   RP=d.P.map(a=>{const p=old[a[0]]||{r:14,baseSpd:210,hurtT:0,name:'?',col:'#fff',maxHp:100,weapons:{},passives:{},wOrder:[],pOrder:[],need:1,opts:null};Object.assign(p,{id:a[0],x:a[1],y:a[2],hp:a[3],fx:a[4],fy:a[5],moving:!!a[6],walk:a[7],inv:a[8],dead:!!a[9],level:a[10],xp:a[11],chooseT:a[12]});
-    const h=a[13];if(h)Object.assign(p,{name:h[0],col:h[1],maxHp:h[2],weapons:h[3],passives:h[4],wOrder:h[5],pOrder:h[6],need:h[7],opts:h[8],hero:h[9]||'neon'});return p});
+    const h=a[13];if(h){const pm=R.rw&&p.wOrder?rwMainId(p):null;Object.assign(p,{name:h[0],col:h[1],maxHp:h[2],weapons:h[3],passives:h[4],wOrder:h[5],pOrder:h[6],need:h[7],opts:h[8],hero:h[9]||'neon'});
+      if(pm&&p.id===myId){const nm=rwMainId(p);if(nm&&nm!==pm)rwNotify(p,nm)}} // v13 랜덤 무기 교체를 내 화면에 알림
+    return p});
   if(d.RV)RP.forEach((p,i)=>{p.reviveT=d.RV[i]||0});
   if(d.AM)RP.forEach((p,i)=>{p.aim=d.AM[i]||null});
   if(d.FA)RP.forEach((p,i)=>{if(d.FA[i]!=null)p.flA=d.FA[i]});
@@ -3332,7 +3455,7 @@ function applySnap(d){R.t=d.T;G.t=d.T;R.phase=d.ph;R.diff=d.diff;if(d.TW){if(!G.
   meteors=d.MT.map(a=>({x:a[0],y:a[1],t:a[2],warn:a[3],rad:a[4]}));rings=d.RG.map(a=>({x:a[0],y:a[1],max:a[2],t:a[3],dur:a[4],c:a[5]}));
   zaps=d.ZP.map(a=>({pts:a[0].map(q=>({x:q[0],y:q[1]})),t:a[1]}));beams=d.BM.map(a=>({x1:a[0],y1:a[1],x2:a[2],y2:a[3],t:a[4],dur:a[5],w:a[6]}));
   R.tele=d.TL.map(a=>({k:a[0],x:a[1],y:a[2],r:a[3],x2:a[4],y2:a[5],w:a[6],t:a[7],warn:a[8],col:a[9]}));R.waves=d.W.map(a=>({x:a[0],y:a[1],r:a[2]}));
-  R.boss=d.BS?{kind:d.BS[0],name:d.BS[0]==='chabak'?CHABAK_NAME:d.BS[0]==='god'?'God':d.BS[0]==='gozara'?'고자라':(R.diff==='story'||R.diff==='gift'?'강산':'차박후 강똥원 원비 강산'),x:d.BS[2],y:d.BS[3],r:d.BS[4],hp:d.BS[5],maxHp:d.BS[6],mode:d.BS[7],face:d.BS[8],flash:d.BS[9]?0.1:0,enr:!!d.BS[10],z:d.BS[11]}:null}
+  R.boss=d.BS?{kind:d.BS[0],name:R.ta?'최종 보스 · 타임어택':d.BS[0]==='chabak'?CHABAK_NAME:d.BS[0]==='god'?'God':d.BS[0]==='gozara'?'고자라':(R.diff==='story'||R.diff==='gift'?'강산':'차박후 강똥원 원비 강산'),x:d.BS[2],y:d.BS[3],r:d.BS[4],hp:d.BS[5],maxHp:d.BS[6],mode:d.BS[7],face:d.BS[8],flash:d.BS[9]?0.1:0,enr:!!d.BS[10],z:d.BS[11]}:null}
 // ---------- 게스트: 스냅샷 버퍼(보간 ~100ms) + 내 캐릭터 로컬 예측 ----------
 const INTERP=100;let gBuf=[],gMerged=null,gCur=null,gNext=null,gNM=null,inSeq=0,lastIn=null,lastInAt=0;
 const pred={init:false,x:0,y:0,cx:0,cy:0,hist:[],walk:0};
@@ -3385,9 +3508,9 @@ function updUI(){const me=RP.find(p=>p.id===(window.__hxCtlId||myId));const lv=$
   if(ph==='vsprep'||ph==='vsarena'||ph==='vsend'){/* VS는 vsShowEnd가 결과창을 담당 */if(ph==='vsend')endShown=k}
   else if(k!==endShown){endShown=k;const E=$('raidEnd');
     if(ph==='inter'||ph==='clear'||ph==='fail'){lv.classList.remove('show');lvKey='';
-      $('rEndTitle').textContent=(R.diff==='gift'&&ph==='clear')?'힐링 클리어!':(R.solo&&ph==='fail')?'게임 오버':(R.diff==='gift'&&ph==='fail'&&R.cbOver)?'게임 오버 — "강산은 차은우다!"':ph==='inter'?(R.afterK?'강산 처치! (중간 결과)':'고자라 처치! (중간 결과)'):ph==='fail'&&R.endless?'∞ 무한 모드 종료 · '+fmtTime(Math.max(0,R.t-R.endlessAt))+' 생존':ph==='clear'?'레이드 클리어!':((G&&G.tdFail)||(R.diff==='tower'&&G&&G.tower&&G.tower.hp<=0)?'타워가 파괴되었습니다!':'레이드 실패…');
-      $('rEndTitle').style.color=ph==='fail'&&!R.endless?'#ff4d6d':ph==='fail'?'#ff00e5':'#ffd84d';
-      let s=`난이도: <span>${R.diff==='gift'?giftName(R.gift):rDiffOf(R.diff).label}</span> · 시간: <span>${fmtTime(R.t)}</span> · 처치: <span>${G.kills}</span><br>`+RP.map(p=>`<span style="color:${p.col}">●</span> ${p.name} 레벨 ${p.level}${p.dead?' 💀':''}`+(ph==='inter'&&!p.dead?(R.votes[p.id]?' ✅ 계속':' ⏳ 대기'):'')).join('<br>');
+      $('rEndTitle').textContent=R.ta?(ph==='clear'?'⏱ 타임어택 클리어!':R.taFail==='time'?'시간 초과!':'타임어택 실패…'):R.rw?(ph==='clear'?'🔄 랜덤 무기 클리어!':'랜덤 무기 실패…'):(R.diff==='gift'&&ph==='clear')?'힐링 클리어!':(R.solo&&ph==='fail')?'게임 오버':(R.diff==='gift'&&ph==='fail'&&R.cbOver)?'게임 오버 — "강산은 차은우다!"':ph==='inter'?(R.afterK?'강산 처치! (중간 결과)':'고자라 처치! (중간 결과)'):ph==='fail'&&R.endless?'∞ 무한 모드 종료 · '+fmtTime(Math.max(0,R.t-R.endlessAt))+' 생존':ph==='clear'?'레이드 클리어!':((G&&G.tdFail)||(R.diff==='tower'&&G&&G.tower&&G.tower.hp<=0)?'타워가 파괴되었습니다!':'레이드 실패…');
+      $('rEndTitle').style.color=(R.ta||R.rw)?((ph==='clear')?'#ffd84d':'#ff4d6d'):ph==='fail'&&!R.endless?'#ff4d6d':ph==='fail'?'#ff00e5':'#ffd84d';
+      let s=((R.ta||R.rw)?('모드: <span>'+(R.ta?'타임어택':'랜덤 무기')+' · '+RP.length+'인</span>'):('난이도: <span>'+(R.diff==='gift'?giftName(R.gift):rDiffOf(R.diff).label)+'</span>'))+' · 시간: <span>'+fmtTime(R.t)+'</span> · 처치: <span>'+G.kills+'</span><br>'+RP.map(p=>`<span style="color:${p.col}">●</span> ${p.name} 레벨 ${p.level}${p.dead?' 💀':''}`+(ph==='inter'&&!p.dead?(R.votes[p.id]?' ✅ 계속':' ⏳ 대기'):'')).join('<br>');
       if(ph==='inter')s+='<br><small style="color:#cfd3ff">살아있는 모든 플레이어가 「계속」을 눌러야 진행됩니다. 5분 뒤 '+(R.afterK?'God 강림!':'두 번째 보스!')+'</small><br><button class="btn" id="rContBtn">계속</button>';
       $('rEndStats').innerHTML=s;const cb=$('rContBtn');if(cb){if(!me||me.dead||R.votes[myId]){cb.disabled=true;cb.style.opacity=.5;cb.textContent=me&&me.dead?'관전 중':'대기 중…'}cb.onclick=pressCont}
       E.querySelector('.row').style.display=ph==='inter'?'none':'';$('rEndLobbyBtn').style.display=R.solo?'none':'';E.classList.add('show')}
@@ -3535,7 +3658,7 @@ function raidHUD(){const ph=R.phase;ctx.textAlign='center';
   if(R.boss){const b=R.boss,bw=Math.min(W-40,760),x=(W-bw)/2,y=76;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-4,y-4,bw+8,34);ctx.fillStyle=b.kind==='chabak'?'#ff4dff':b.kind==='god'?(b.enr?'#ff4d6d':'#ffd84d'):b.kind==='gozara'?'#3dffc8':b.enr?'#ff2e63':'#ff8c3a';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=14;ctx.fillRect(x,y,bw*Math.max(0,b.hp)/b.maxHp,26);ctx.shadowBlur=0;
     ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(x,y,bw,26);ctx.fillStyle='#fff';ctx.font='bold 16px '+FONT;if(b.kind==='chabak'){fitFont(900,16,b.name+'  ∞ / ∞',bw-10);ctx.fillText(b.name+'  ∞ / ∞',W/2,y+19);ctx.font='bold 12px '+FONT;ctx.fillText('처치 불가',W/2,y+44)}else{ctx.fillText(`${b.name}${b.enr?' (격노)':''}  ${Math.max(0,b.hp)|0} / ${b.maxHp|0}`,W/2,y+19);ctx.font='bold 12px '+FONT;ctx.fillText((R.diff==='normal'&&!R.crazy&&(b.kind==='kangsan'||b.kind==='god'))?'고정 체력 (인원 무관)':RP.length+'인 체력 보정',W/2,y+44)}} // v127 일반 강산·God은 고정 체력이라 문구 맞춤
   ctx.textAlign='right';ctx.font='bold 14px '+FONT;RP.forEach((p,i)=>{ctx.fillStyle=p.col;ctx.fillText(`● ${R.heroesV?((p.hero&&window.HX_HEROES&&HX_HEROES[p.hero]?HX_HEROES[p.hero].name:p.name)+' '+(i+1)):p.name}${p.id===(window.__hxCtlId||myId)?'🎮':''} Lv${p.level} ${p.dead?'💀'+(p.reviveT>0?' '+Math.ceil(p.reviveT)+'s':''):Math.ceil(p.hp)+'HP'}`,W-12,H-14-(RP.length-1-i)*18)});
-  ctx.textAlign='left';ctx.fillStyle=R.solo?'#7dffb0':rDiffOf(R.crazy?'crazy':R.diff).col;ctx.font='900 13px '+FONT;ctx.fillText((R.heroesV?'무한 모드':R.diff==='vs'?'VS':R.solo?'힐링 모드':'레이드 · '+(R.diff==='gift'?giftName(R.gift):rDiffOf(R.crazy?'crazy':R.diff).label)),12,H-14);
+  ctx.textAlign='left';ctx.fillStyle=R.solo?'#7dffb0':rDiffOf(R.crazy?'crazy':R.diff).col;ctx.font='900 13px '+FONT;ctx.fillText((R.heroesV?(R.ta?'타임어택':R.rw?'랜덤 무기':'무한 모드'):R.diff==='vs'?'VS':R.solo?'힐링 모드':'레이드 · '+(R.diff==='gift'?giftName(R.gift):rDiffOf(R.crazy?'crazy':R.diff).label)),12,H-14);
   if(R.diff==='vs'&&R.phase==='vsarena'){ctx.textAlign='center';ctx.font='800 14px '+FONT;ctx.fillStyle='#ff4d9d';ctx.fillText('최후의 1인!',W/2,84)}
   const me=RP.find(p=>p.id===myId);
   if(me&&me.dead&&camP&&camP!==me){ctx.textAlign='center';ctx.fillStyle='#ff8c8c';ctx.font='bold 20px '+FONT;ctx.fillText('👻 관전 중: '+camP.name,W/2,H-60)}
@@ -3609,6 +3732,23 @@ function hxCtlP(){const id=window.__hxCtlId||myId;return RP.find(p=>p.id===id)||
 window.__hxCtlP=()=>{try{return hxCtlP()}catch(e){return null}};
 // ---------- 디버그 ----------
 window.__rsk={get R(){return R},get RP(){return RP},get myId(){return myId},get hostConn(){return hostConn},get chatOpen(){return chatOpen},get lobby(){return lobby},bcast,ePos:()=>gMerged&&gMerged.E?[...nextMaps(gMerged).E.values()]:[],cryAll(n,w){for(const q of RP)if(!q.left)cryTo(q.id,n,w)},owners,swapIn,swapOut}; // A/B 스킬 스크립트용 브리지
+// v13 검증용 브리지: 협동 모드·인원 난이도·랜덤 무기 교체·타임어택 진행 확인
+window.__hxmode={get mode(){return lobby.mode},get R(){return R},get n(){return R&&R.n},nPlayers(){return RP.length},
+  scale:n=>raidPartyScale(n),need:w=>raidTaNeed(w),
+  party(){return RP.map(p=>({id:p.id,ai:!!p.rai,hero:p.hero,main:rwMainId(p),lv:(p.weapons&&p.weapons[rwMainId(p)])||0,dead:!!p.dead}))},
+  rwNext(){return R&&R.rwNext},addKills(k){if(!R||!R.host)return null;G.kills+=(k|0);R.kills=G.kills;return G.kills},
+  setTime(t){if(!R||!R.host)return false;R.t=t;G.t=t;return true},
+  ta(){return R&&R.ta?{wave:R.taWave,need:R.taNeed,k0:R.taK0,boss:R.taBoss,done:R.taDone,limit:R.taLimit,fail:R.taFail,phase:R.phase}:null},
+  rw(){return R&&R.rw?{next:R.rwNext,phase:R.phase}:null},
+  boss(){return R&&R.boss?{kind:R.boss.kind,name:R.boss.name,hp:Math.round(R.boss.hp),max:Math.round(R.boss.maxHp)}:null},
+  killBoss(){if(R&&R.boss){R.boss.hp=0;return true}return false},
+  caps(){const p=RP.find(q=>q.id===myId)||RP[0];if(!p)return null;const id=rwMainId(p);return {wCap:id?rwWCap(id):0,wLv:id?(p.weapons[id]|0):0,pCap:rwPCap('haste'),pLv:(p.passives.haste|0),rw:isRandWep()}},
+  snap(){try{return snapFor({pid:'probe',_sn:0})}catch(e){return {err:String(e)}}},
+  apply(d){try{applySnap(d);return true}catch(e){return String(e)}},
+  guestStart(d){try{guestStart(d);return true}catch(e){return String(e)}},
+  hud(){try{return {mode:(window.__raidMd||{}).name,ta:G&&G.hm?{wave:G.hmWave,need:G.hmNeed,k0:G.hmK0,boss:G.hmBoss,limit:G.hmLimit}:null,rwNext:G&&G.rwNext}}catch(e){return String(e)}},
+  probe(type,n){if(!R)return null;const sv=R.n;R.n=n|0;const e=spawnEnemy(type||'grunt',0,0);const o={hp:e.maxHp,dmg:e.dmg,spd:e.spd};const i=enemies.indexOf(e);if(i>=0)enemies.splice(i,1);R.n=sv;return o}};
+window.__hxmode.scale=window.__hxmode.scale.bind(window.__hxmode);
 {const _vrb=$('vsReadyBtn');if(_vrb)_vrb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();vsToggleReady()})}
 window.__raid={NUM,startHealSolo,get R(){return R},get RP(){return RP},get myId(){return myId},get net(){return net},get lobby(){return lobby},pMaxLv,wMaxLv,chat:sendChat,hurtP,vsPrepTick,vsPrepDraw,onVsPrepDeath,vsToggleReady,vsSetReady,
   reviveFF(sec){if(!R||!R.host)return false;for(const p of RP)if(p.dead&&p.reviveT>0)p.reviveT=Math.min(p.reviveT,sec==null?0.05:sec);return true},
@@ -3634,7 +3774,7 @@ function hxLobbySkin(){$('rPub').style.display='none';$('rDiff').style.display='
     const cb=$('rCreateBtn'),jc=$('rJoinCode'),jb=$('rJoinBtn'),pub=$('rPub'),pubc=h.querySelector('.rpubchk');
     h.innerHTML='';
     const d=document.createElement('div');d.style.cssText='color:#cfd5ff;font-size:13px;line-height:1.6;margin-bottom:10px';
-    d.innerHTML='최대 <b>4명</b> 온라인 협동 · 무한 모드<br>방을 만들고 코드를 알려주세요. 빈 자리는 <b style="color:#ff8cff">AI 동료</b>가 채웁니다.';
+    d.innerHTML='최대 <b>4명</b> 온라인 협동 · <b style="color:#8ff6ff">무한 모드</b> · <b style="color:#ff9a5d">랜덤 무기</b> · <b style="color:#ff8c3a">타임어택</b><br>방을 만들고 코드를 알려주세요. 빈 자리는 <b style="color:#ff8cff">AI 동료</b>가 채웁니다.';
     h.appendChild(d);
     if(cb){const r1=document.createElement('div');r1.className='row';r1.appendChild(cb);h.appendChild(r1)}
     if(jc&&jb){const r2=document.createElement('div');r2.className='row';r2.style.marginTop='8px';r2.appendChild(jc);r2.appendChild(jb);h.appendChild(r2)}
@@ -3664,11 +3804,11 @@ window.__heroesRaid={
   heroes:1,
   /* 스토리 2인 온라인: 방 만들기/코드 참가 → 시작하면 스토리 컷신·미션으로 */
   get story(){return window.__hxStoryOnline},
-  lobby(n){cleanupNet();R=null;state='raidlobby';$('pbtn').style.display='none';storyHide();setRaidUI(false);
-    lobby.players=[];lobby.diff='normal';lobby.gs='heal';lobby.targetN=n||4;lobby.heroes=1;lobby.story=0;
+  lobby(n,mode){cleanupNet();R=null;state='raidlobby';$('pbtn').style.display='none';storyHide();setRaidUI(false);
+    lobby.players=[];lobby.diff='normal';lobby.gs='heal';lobby.mode=(window.__HX_COOP&&window.__HX_COOP[mode])?mode:'endless';lobby.targetN=n||4;lobby.heroes=1;lobby.story=0;
     $('rHome').style.display='';$('rRoom').style.display='none';msg('');showOv('raidLobby');renderLobby();hxLobbySkin();},
-  startAI(n){cleanupNet();R=null;net={role:'offline',code:'AI'};myId='p0';
-    lobby.players=[{id:'p0',name:'P1',col:COLS[0],w:'bolt',hero:(window.HX&&window.HX.hero)||'neon'}];lobby.diff='normal';lobby.gs='heal';lobby.targetN=n;lobby.heroes=1;lobby.story=0;
+  startAI(n,mode){cleanupNet();R=null;net={role:'offline',code:'AI'};myId='p0';
+    lobby.players=[{id:'p0',name:'P1',col:COLS[0],w:'bolt',hero:(window.HX&&window.HX.hero)||'neon'}];lobby.diff='normal';lobby.gs='heal';lobby.mode=(window.__HX_COOP&&window.__HX_COOP[mode])?mode:'endless';lobby.targetN=n;lobby.heroes=1;lobby.story=0;
     hostStart();},
   quit(){cleanupNet();if(R)endRaid();R=null;state='title';$('pbtn').style.display='none';try{$('skBtns').classList.remove('show')}catch(e){}toTitle();},
   backToMode(){cleanupNet();if(R)endRaid();R=null;state='title';showOv(null);toTitle()},
@@ -4592,7 +4732,7 @@ function hxApplySkillSet(id){const H=window.HX_HEROES?window.HX_HEROES[id]:null;
   try{const b=document.getElementById('mdBtn');if(b){const n=b.querySelector('.nm');if(n)n.textContent=(H&&H.md)||'메이데이'}}catch(e){}}
 function hxHero(){return HERO_LIST.find(h=>h.id===HX.hero)||HERO_LIST[0]}
 hxMigrateUnlocks(); // 이미 타임어택을 클리어한 기록이 있으면 네온 블레이즈 자동 해금 (HX 생성 전에 실행)
-const HX={mode:'solo',n:1,ai:false,next:null,nextMode:null,hero:hxSaved(),charFrom:'title'};
+const HX={mode:'solo',n:1,ai:false,next:null,nextMode:null,coopMode:'endless',hero:hxSaved(),charFrom:'title'};
 window.HX=HX;window.HERO_LIST=HERO_LIST;
 
 function showOnly(id){hideAll();state='title';$(id).classList.add('show')}
@@ -4611,73 +4751,83 @@ function mkCard(o){
 }
 
 // ---- 게임 모드 ----
+const HX_COOP=window.__HX_COOP||{endless:{name:'무한 모드',col:'#8ff6ff'},randWep:{name:'랜덤 무기',col:'#ff9a5d'},ta:{name:'타임어택',col:'#ff8c3a'}};
+function hxCoopMode(){return (window.HX&&HX_COOP[HX.coopMode])?HX.coopMode:'endless'}
 function heroOpenModes(){
   initAudio&&initAudio();
-  if(window.HX){HX.randWep=false;HX.nextMode=null}
+  if(window.HX){HX.randWep=false;HX.nextMode=null;HX.coopMode='endless'}
   showOnly('heroModes');
   const box=$('heroModeCards');box.innerHTML='';
   box.appendChild(mkCard({icon:'meteor',tag:'STORY',tagCls:'w',name:'스토리 모드',lv:'준비 중',col:'#ffd84d',
     desc:'새 이야기를 준비하고 있습니다. 기존 챕터 1은 정리했고, 새 스토리가 완성되면 열립니다.',key:'탭하여 보기',
     onclick:()=>heroOpenStory()}));
   box.appendChild(mkCard({icon:'bolt',tag:'ENDLESS',tagCls:'p',name:'무한 모드',lv:'1~4인',col:'#8ff6ff',
-    desc:'끝없이 몰려오는 적을 상대로 버티세요. 혼자, AI 동료와, 또는 온라인 친구와 함께.',key:'탭하여 시작',
-    onclick:heroOpenCount}));
-  box.appendChild(mkCard({icon:'boom',tag:'SOLO',tagCls:'n',name:'랜덤 무기',lv:'30초 교체 · 무기 15',col:'#ff9a5d',
-    desc:'30초마다 주 무기가 무작위로 바뀝니다. 무기 만렙 15 · 패시브 만렙 5, 레벨은 그대로 유지되고, 그 외는 일반 솔로와 같습니다.',key:'탭하여 시작',
-    onclick:heroOpenRandWep}));
-  box.appendChild(mkCard({icon:'meteor',tag:'TIME ATTACK',tagCls:'w',name:'⏱️ 타임어택',lv:'2분 · 5웨이브',col:'#ff8c3a',
-    desc:'2분(120초) 안에 5웨이브를 밀어내고 최종 보스를 처치하면 승리. 경험치·레벨업이 빠르고 적이 쉴 새 없이 몰려옵니다.',key:'탭하여 시작',
-    onclick:()=>heroOpenHm('ta')}));
+    desc:'끝없이 몰려오는 적을 상대로 버티세요. 혼자, AI 동료와, 또는 온라인 친구와 함께 1~4인. 인원이 많을수록 적이 강해집니다.',key:'탭하여 시작',
+    onclick:()=>heroOpenCountFor('endless')}));
+  box.appendChild(mkCard({icon:'boom',tag:'RANDOM',tagCls:'n',name:'랜덤 무기',lv:'1~4인 · 30초 교체 · 무기 15',col:'#ff9a5d',
+    desc:'30초마다 주 무기가 무작위로 바뀝니다. 무기 만렙 15 · 패시브 만렙 5, 레벨은 그대로 유지. 혼자, AI 동료, 온라인 친구와 1~4인으로. 5분 보스를 잡으면 클리어.',key:'탭하여 시작',
+    onclick:()=>heroOpenCountFor('randWep')}));
+  box.appendChild(mkCard({icon:'meteor',tag:'TIME ATTACK',tagCls:'w',name:'⏱️ 타임어택',lv:'1~4인 · 2분 · 5웨이브',col:'#ff8c3a',
+    desc:'2분(120초) 안에 5웨이브를 밀어내고 최종 보스를 처치하면 승리. 혼자, AI 동료, 온라인 친구와 1~4인으로. 경험치·레벨업이 빠르고 적이 쉴 새 없이 몰려옵니다.',key:'탭하여 시작',
+    onclick:()=>heroOpenCountFor('ta')}));
 }
 function heroOpenRandWep(){
-  HX.randWep=true;HX.nextMode=null;HX.mode='solo';HX.n=1;HX.ai=false;
+  HX.randWep=true;HX.nextMode=null;HX.mode='solo';HX.n=1;HX.ai=false;HX.coopMode='randWep';
   heroOpenPick();
 }
 // v6 신규 모드: 타임어택 (히어로 선택 → 시작)
 function heroOpenHm(m){
   if(!HM[m])return;
-  HX.nextMode=m;HX.randWep=false;HX.mode='solo';HX.n=1;HX.ai=false;
+  HX.nextMode=m;HX.randWep=false;HX.mode='solo';HX.n=1;HX.ai=false;HX.coopMode='ta';
   heroOpenPick();
 }
-// ---- 인원 ----
-function heroOpenCount(){
-  if(window.HX){HX.randWep=false;HX.nextMode=null}
+// ---- 인원 (모드별: 무한·랜덤 무기·타임어택 모두 1~4인) ----
+function heroOpenCount(){heroOpenCountFor('endless')}
+function heroOpenCountFor(mode){
+  const m=HX_COOP[mode]?mode:'endless',I=HX_COOP[m];
+  if(window.HX){HX.coopMode=m;HX.randWep=false;HX.nextMode=null}
   showOnly('heroCount');
+  const T=$('heroCountTitle');if(T){T.textContent=I.name;T.style.color=I.col;T.style.textShadow='0 0 22px '+I.col+'99'}
+  const sub=$('heroCountSub');if(sub)sub.textContent=m==='ta'?'2분 안에 5웨이브 + 최종 보스 · 몇 명이 함께할까요?':m==='randWep'?'30초마다 주 무기가 바뀝니다 · 몇 명이 함께할까요?':'몇 명이 함께 싸울까요? (인원이 많을수록 어려워집니다)'; 
   const box=$('heroCountCards');box.innerHTML='';
   [[1,'solo'],[2,'duo'],[3,'tri'],[4,'quad']].forEach(([n,k])=>{
     box.appendChild(mkCard({icon:'bolt',tag:n+'인',tagCls:n===1?'p':'n',name:n+'인 플레이',lv:n===1?'혼자':'최대 '+n+'명',col:n===1?'#8ff6ff':'#ffe27a',
-      desc:n===1?hxHero().name+' 한 명으로 끝까지 살아남습니다.':(n+'명이 함께 싸웁니다. 온라인 친구 또는 AI 동료.'),
+      desc:n===1?(m==='ta'?'혼자서 2분 타임어택에 도전합니다. 5웨이브 + 최종 보스.':m==='randWep'?'혼자서 30초마다 무기를 바꿔 가며 5분 보스까지.':hxHero().name+' 한 명으로 끝까지 살아남습니다.'):(n+'명이 함께 싸웁니다. 온라인 친구 또는 AI 동료. 인원이 많을수록 적이 강해집니다.'),
       key:'탭하여 선택',
-      onclick:()=>{HX.n=n;if(n===1){HX.mode='solo';heroOpenPick()}else{heroOpenTeam()}}}));
+      onclick:()=>{HX.n=n;if(n===1){HX.mode='solo';if(m==='ta')heroOpenHm('ta');else if(m==='randWep')heroOpenRandWep();else heroOpenPick()}else{heroOpenTeam()}}}));
   });
 }
 // ---- 협동 방식 ----
 function heroOpenTeam(){
+  const m=hxCoopMode(),I=HX_COOP[m];
   showOnly('heroTeam');
-  $('heroTeamTitle').textContent=HX.n+'인 플레이 · 방식';
+  $('heroTeamTitle').textContent=HX.n+'인 플레이 · '+I.name;
   $('heroTeamSub').textContent='친구와 온라인으로, 또는 AI 동료와 함께';
   const box=$('heroTeamCards');box.innerHTML='';
   box.appendChild(mkCard({icon:'bomb',tag:'AI',tagCls:'n',name:'AI와 함께하기',lv:(HX.n-1)+'명의 AI 동료',col:'#ffe27a',
-    desc:'온라인 연결 없이 바로 시작합니다. AI 동료가 함께 움직이고, 보석을 줍고, 무기와 스킬을 씁니다.',
+    desc:'온라인 연결 없이 바로 시작합니다. AI 동료가 함께 움직이고, 보석을 줍고, 무기와 스킬을 씁니다.'+(m==='ta'?' 2분 타임어택도 함께합니다.':''),
     key:'탭하여 시작',
     onclick:()=>{HX.mode='coop';HX.ai=true;heroOpenPick()}}));
   box.appendChild(mkCard({icon:'chain',tag:'ONLINE',tagCls:'p',name:'온라인 연결',lv:'최대 4명',col:'#8ff6ff',
-    desc:'방을 만들어 코드를 알려주거나, 친구의 코드로 참가하세요. 빈 자리는 AI가 채웁니다.',
+    desc:'방을 만들어 코드를 알려주거나, 친구의 코드로 참가하세요. 빈 자리는 AI가 채웁니다. 방장이 모드('+I.name+')를 고릅니다.',
     key:'탭하여 로비 열기',
-    onclick:()=>{HX.mode='coop';HX.ai=false;window.__heroesRaid&&__heroesRaid.lobby(HX.n)}}));
+    onclick:()=>{HX.mode='coop';HX.ai=false;window.__heroesRaid&&__heroesRaid.lobby(HX.n,hxCoopMode())}}));
 }
 // ---- 히어로 선택 ----
 function heroOpenPick(){
   showOnly('heroPick');
+  const cm=hxCoopMode(),coop=(HX.mode==='coop');
   if(HX.nextMode){
-    const m=HX.nextMode;
     $('heroPickSub').textContent='⏱ 타임어택 · 2분 안에 5웨이브 + 최종 보스'+' · 지금은 '+hxHero().name;
     $('heroPickStart').textContent='타임어택 시작';
   }else if(HX.randWep){
     $('heroPickSub').textContent='랜덤 무기 · 30초마다 주 무기가 바뀝니다 · 지금은 '+hxHero().name;
     $('heroPickStart').textContent='랜덤 무기 시작';
+  }else if(coop&&cm!=='endless'){
+    $('heroPickSub').textContent=(cm==='ta'?'⏱ 타임어택 · 2분 안에 5웨이브 + 최종 보스':'랜덤 무기 · 30초마다 주 무기 교체')+' · '+HX.n+'인 협동 · 지금은 '+hxHero().name;
+    $('heroPickStart').textContent=(cm==='ta'?'타임어택':'랜덤 무기')+' 시작';
   }else{
-    $('heroPickSub').textContent=(HX.mode==='coop'?(HX.n+'인 협동 · '):'')+'지금은 '+hxHero().name+' 한 명 · 캐릭터 설정에서 자세히 볼 수 있어요';
+    $('heroPickSub').textContent=(coop?(HX.n+'인 협동 · '):'')+'지금은 '+hxHero().name+' 한 명 · 캐릭터 설정에서 자세히 볼 수 있어요';
     $('heroPickStart').textContent=hxHero().name+hxRo(hxHero().name)+' 시작';
   }
   const box=$('heroPickCard');box.innerHTML='';
@@ -4788,7 +4938,7 @@ function heroSoloStart(){
   window.HX_START={hero:HX.hero||'neon'}; // 네온 서바이벌: 선택한 히어로의 시작 장비
   hideAll();startGame();
 }
-function heroStartAI(){window.__heroesRaid.startAI(HX.n)}
+function heroStartAI(){window.__heroesRaid.startAI(HX.n,hxCoopMode())}
 function heroHmStart(){
   const m=HX.nextMode;if(!HM[m])return;
   HX.mode='solo';startWeapon='bolt';gameMode='normal';
@@ -4799,12 +4949,12 @@ function heroHmStart(){
 function heroPickStart(){
   if(HX.nextMode){heroHmStart();return}
   if(HX.mode==='coop'&&HX.ai)heroStartAI();
-  else if(HX.mode==='coop'&&!HX.ai)window.__heroesRaid.lobby(HX.n);
+  else if(HX.mode==='coop'&&!HX.ai)window.__heroesRaid.lobby(HX.n,hxCoopMode());
   else heroSoloStart();
 }
 function heroRetry(){
   if(HX.nextMode){heroHmStart();return}
-  if(HX.mode==='coop'){if(HX.ai)heroStartAI();else window.__heroesRaid.lobby(HX.n)}
+  if(HX.mode==='coop'){if(HX.ai)heroStartAI();else window.__heroesRaid.lobby(HX.n,hxCoopMode())}
   else heroSoloStart();
 }
 function heroRestart(){if(state==='raid'){window.__heroesRaid.backToMode()}else heroRetry()}
@@ -4894,7 +5044,7 @@ $('heroModesBack').onclick=()=>{toTitle()};
 // 스토리 모드 화면(#heroStory)은 아래 스토리 스크립트에서 연결한다 (v11: 새 스토리 준비 중)
 $('heroCountBack').onclick=heroOpenModes;
 $('heroTeamBack').onclick=heroOpenCount;
-$('heroPickBack').onclick=()=>{if(HX.nextMode){HX.nextMode=null;heroOpenModes()}else if(HX.randWep){heroOpenModes()}else if(HX.mode==='coop')heroOpenTeam();else heroOpenCount()};
+$('heroPickBack').onclick=()=>{if(HX.nextMode){HX.nextMode=null;heroOpenModes()}else if(HX.randWep){heroOpenModes()}else if(HX.mode==='coop')heroOpenTeam();else if(hxCoopMode()!=='endless')heroOpenCountFor(hxCoopMode());else heroOpenCount()};
 $('heroPickStart').onclick=heroPickStart;
 $('heroPickChar').onclick=()=>heroOpenChar('pick');
 $('heroCharBtn').onclick=()=>heroOpenChar('title');
