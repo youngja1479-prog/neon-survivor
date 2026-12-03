@@ -4074,7 +4074,7 @@ refresh();
   function guard(e){ if(!locked||inside(e.target)) return; e.preventDefault(); e.stopImmediatePropagation(); }
   var capEvents=['keydown','keyup','keypress','pointerdown','pointerup','pointermove','touchstart','touchend','click','wheel']; // 잠금 중 게임 입력 차단
   for(var i=0;i<capEvents.length;i++) window.addEventListener(capEvents[i],guard,true);
-  function stop(e){ if(locked) e.stopPropagation(); } // 오버레이 안 입력이 게임 키·포인터로 새지 않게
+  function stop(e){ e.stopPropagation(); } // 오버레이 안 입력이 게임 키·포인터로 새지 않게(해제 직후 Enter가 타이틀 화면까지 전달되는 것 방지 포함)
   var stopEvents=['keydown','keyup','keypress','pointerdown','pointerup','click','touchstart'];
   for(i=0;i<stopEvents.length;i++) ov.addEventListener(stopEvents[i],stop,false);
   function bad(){
