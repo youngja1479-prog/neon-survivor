@@ -11,7 +11,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<title>네온 생존자 - NEON SURVIVOR v150</title>
+<title>네온 생존자 - NEON SURVIVOR v152</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#07060f;color:#fff;
@@ -184,15 +184,79 @@ h1{font-size:clamp(34px,6.4vw,62px);font-weight:900;letter-spacing:-.01em;line-h
  #startCards .card .ds{display:none}#startCards .card canvas{width:36px;height:36px}
  #modeCards{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#modeCards .card .ds{font-size:10.5px}#modeCards .card:last-child{grid-column:auto;max-width:none}
 }
+
+/* NS1-LOCK-CSS-BEGIN · 네온 생존자 1편 서비스 종료 잠금 (해제하려면 이 주석 블록째 삭제) */
+#nsLockOv{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+ padding:calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+ background:radial-gradient(120% 85% at 50% 0%,rgba(52,24,104,.55),rgba(5,4,15,.97) 58%),#05040f;
+ overflow-y:auto;overscroll-behavior:contain;text-align:center;color:#eef1ff;
+ font-family:"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
+ letter-spacing:normal}
+#nsLockOv.nsLockOut{opacity:0;pointer-events:none;transition:opacity .3s ease}
+#nsLockOv::before{content:'';position:fixed;inset:0;pointer-events:none;
+ background:repeating-linear-gradient(0deg,rgba(120,110,255,.05) 0 1px,transparent 1px 3px);opacity:.5}
+#nsLockOv::after{content:'';position:fixed;left:0;right:0;top:0;height:2px;pointer-events:none;
+ background:linear-gradient(90deg,transparent,rgba(77,243,255,.7),rgba(180,107,255,.7),transparent);
+ animation:nsLockScan 6.5s linear infinite}
+@keyframes nsLockScan{0%{transform:translateY(-8vh);opacity:0}14%{opacity:.85}86%{opacity:.85}100%{transform:translateY(112vh);opacity:0}}
+#nsLockCard{position:relative;z-index:1;width:100%;max-width:432px;margin:auto;padding:34px 26px 28px;border-radius:22px;text-align:center;
+ background:linear-gradient(165deg,rgba(27,22,60,.94),rgba(10,8,26,.97));border:1px solid rgba(150,132,255,.28);
+ box-shadow:0 34px 90px -34px rgba(96,52,224,.85),inset 0 1px 0 rgba(255,255,255,.06)}
+#nsLockCard::before{content:'';position:absolute;left:26px;right:26px;top:-1px;height:1px;
+ background:linear-gradient(90deg,transparent,rgba(77,243,255,.8),rgba(180,107,255,.8),transparent)}
+.nsLockEye{display:inline-flex;align-items:center;gap:9px;font-size:10px;font-weight:800;letter-spacing:.34em;color:#9fb0ff;text-transform:uppercase;opacity:.85}
+.nsLockEye::before,.nsLockEye::after{content:'';width:26px;height:1px;background:linear-gradient(90deg,transparent,rgba(159,176,255,.6))}
+.nsLockEye::after{background:linear-gradient(270deg,transparent,rgba(159,176,255,.6))}
+#nsLockTitle{margin:14px 0 0;font-size:clamp(25px,7.4vw,34px);font-weight:900;letter-spacing:-.01em;line-height:1.16;
+ background:linear-gradient(96deg,#59f6ff,#b98bff 52%,#ff5aa8);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 0 20px rgba(150,110,255,.45))}
+.nsLockTag{display:inline-block;margin-top:11px;padding:5px 13px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.16em;
+ color:#ffd0e4;background:rgba(255,60,157,.12);border:1px solid rgba(255,60,157,.4)}
+.nsLockMsg{margin:18px 0 0;font-size:clamp(12.5px,3.7vw,14px);line-height:1.8;color:#cfd5ff}
+.nsLockMsg b{color:#4df3ff;font-weight:800}
+.nsLockHr{height:1px;margin:22px 0 20px;background:linear-gradient(90deg,transparent,rgba(150,132,255,.34),transparent)}
+.nsLockLbl{display:block;font-size:11px;font-weight:800;letter-spacing:.18em;color:#6e77a8;margin-bottom:9px}
+.nsLockRow{display:flex;gap:8px}
+#nsLockCode{flex:1 1 auto;min-width:0;height:46px;padding:0 14px;border-radius:12px;background:rgba(8,6,22,.9);
+ border:1px solid rgba(150,132,255,.32);color:#eef1ff;font:inherit;font-size:16px;font-weight:800;letter-spacing:.14em;
+ text-align:center;text-transform:uppercase;outline:none;user-select:text;-webkit-user-select:text;transition:border-color .15s,box-shadow .15s}
+#nsLockCode::placeholder{color:#4c5480;font-weight:700;letter-spacing:.08em;text-transform:none}
+#nsLockCode:focus{border-color:rgba(77,243,255,.75);box-shadow:0 0 0 3px rgba(77,243,255,.13)}
+#nsLockCode.nsLockBad{border-color:rgba(255,77,109,.85);box-shadow:0 0 0 3px rgba(255,77,109,.12)}
+#nsLockBtn{flex:0 0 auto;height:46px;padding:0 18px;border:0;border-radius:12px;cursor:pointer;font:inherit;font-size:14px;font-weight:900;
+ color:#08061a;background:linear-gradient(96deg,#4df3ff,#b98bff);box-shadow:0 10px 26px -12px rgba(120,120,255,.9);
+ transition:transform .12s,filter .15s;-webkit-tap-highlight-color:transparent}
+#nsLockBtn:active{transform:scale(.97);filter:brightness(1.06)}
+#nsLockErr{min-height:18px;margin-top:10px;font-size:12px;font-weight:800;color:#ff6d88;opacity:0;transition:opacity .15s}
+#nsLockErr.on{opacity:1}
+@media (max-width:380px){#nsLockCard{padding:28px 20px 24px}#nsLockBtn{padding:0 14px;font-size:13px}}
+/* NS1-LOCK-CSS-END */
 </style>
 </head>
 <body>
+<!-- NS1-LOCK-BEGIN · 네온 생존자 1편 서비스 종료 잠금 (네온 서바이벌 빌드에서는 이 블록 제외) -->
+<div id="nsLockOv" role="dialog" aria-modal="true" aria-labelledby="nsLockTitle">
+  <div id="nsLockCard">
+    <span class="nsLockEye">Service Closed</span>
+    <h2 id="nsLockTitle">NEON SURVIVOR</h2>
+    <div class="nsLockTag">서비스 종료</div>
+    <p class="nsLockMsg">네온 생존자 <b>1편</b> 서비스가 종료되었습니다.<br>그동안 이용해 주셔서 감사합니다.</p>
+    <div class="nsLockHr"></div>
+    <label class="nsLockLbl" for="nsLockCode">잠금 해제 코드</label>
+    <div class="nsLockRow">
+      <input id="nsLockCode" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="코드 입력" aria-label="잠금 해제 코드">
+      <button id="nsLockBtn" type="button">잠금 해제</button>
+    </div>
+    <div id="nsLockErr" role="alert"></div>
+  </div>
+</div>
+<!-- NS1-LOCK-END -->
 <canvas id="c"></canvas>
 <div id="pbtn" title="일시정지"><i></i><i></i></div>
 
 <div class="ov show" id="title">
   <h1>네온 생존자</h1>
-  <div class="sub">Neon Survivor · v150</div>
+  <div class="sub">Neon Survivor · v152</div>
   <div class="box">
     <div class="hrow"><span class="ic"></span><span><b>이동</b> — <b class="m">WASD</b> / 방향키 · 모바일은 화면을 드래그</span></div>
     <div class="hrow k"><span class="ic"></span><span>모드와 시작 무기를 고르면 무기는 <b class="y">자동으로 공격</b>합니다. 피하는 데만 집중하세요.</span></div>
@@ -207,6 +271,7 @@ h1{font-size:clamp(34px,6.4vw,62px);font-weight:900;letter-spacing:-.01em;line-h
     <br><b>v134</b> · 일시정지 화면에서 최고 레벨 무기·패시브에 (MAX) 표시
     <br><b>v135</b> · 벽 근처에서 적이 플레이어 위에 겹쳐 나오던 스폰 버그 수정
     <br><b>v136</b> · 레이드 전 모드에서 적이 한 마리도 나오지 않던 긴급 버그 수정
+    <br><b>v152</b> · 서비스 종료 안내 화면 적용
     <br><b>v150</b> · 레이드 「제작자의 선물」: 모든 무기(지뢰 포함)·패시브를 처음부터 장착하되 각각 Lv1로 시작 (캐릭터 레벨은 1 유지, 솔로 힐링은 기존 만렙 시작)
     <br><b>v151</b> · 화면 밖 보스 방향 화살표 표시 (모든 보스전 공통 · 거리 m 표시) · 코어 방어전 리밸런싱은 「네온 서바이벌」 쪽
     <br><b>v149</b> · 레이드 「제작자의 선물」: 모든 무기(지뢰 포함)·패시브 Lv5로 시작 (캐릭터 레벨은 1 유지, 솔로 힐링은 기존 만렙 시작)
@@ -3998,5 +4063,43 @@ refresh();
   }
 })();
 </script>
+<script>
+/* NS1-LOCK-JS-BEGIN · 네온 생존자 1편 서비스 종료 잠금
+   - 새로 열 때마다 잠금 화면이 뜬다(저장 없음). 코드를 넣으면 이 탭에서만 해제. */
+(function(){
+  var ov=document.getElementById('nsLockOv'); if(!ov) return;
+  var inp=document.getElementById('nsLockCode'),btn=document.getElementById('nsLockBtn'),err=document.getElementById('nsLockErr');
+  var KEY='GKC2028', locked=true, errTid=0;
+  function inside(t){return !!(t&&ov.contains&&ov.contains(t))}
+  function guard(e){ if(!locked||inside(e.target)) return; e.preventDefault(); e.stopImmediatePropagation(); }
+  var capEvents=['keydown','keyup','keypress','pointerdown','pointerup','pointermove','touchstart','touchend','click','wheel']; // 잠금 중 게임 입력 차단
+  for(var i=0;i<capEvents.length;i++) window.addEventListener(capEvents[i],guard,true);
+  function stop(e){ if(locked) e.stopPropagation(); } // 오버레이 안 입력이 게임 키·포인터로 새지 않게
+  var stopEvents=['keydown','keyup','keypress','pointerdown','pointerup','click','touchstart'];
+  for(i=0;i<stopEvents.length;i++) ov.addEventListener(stopEvents[i],stop,false);
+  function bad(){
+    err.textContent='코드가 올바르지 않습니다.'; err.classList.add('on');
+    inp.classList.add('nsLockBad');
+    clearTimeout(errTid); errTid=setTimeout(function(){inp.classList.remove('nsLockBad')},900);
+    try{inp.select()}catch(_){}
+  }
+  function unlock(){
+    if(!locked) return;
+    if(inp.value.trim().toUpperCase()!==KEY){ bad(); return; }
+    locked=false;
+    clearTimeout(errTid); err.classList.remove('on'); inp.classList.remove('nsLockBad');
+    for(var j=0;j<capEvents.length;j++) window.removeEventListener(capEvents[j],guard,true);
+    try{inp.blur()}catch(_){}
+    ov.classList.add('nsLockOut');
+    setTimeout(function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); },320);
+  }
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); unlock(); }
+  });
+  inp.addEventListener('input',function(){ err.classList.remove('on'); inp.classList.remove('nsLockBad'); });
+  btn.addEventListener('click',function(e){ e.preventDefault(); unlock(); });
+})();
+</script>
+<!-- NS1-LOCK-JS-END -->
 </body>
 </html>
