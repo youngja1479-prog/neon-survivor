@@ -3401,7 +3401,7 @@ function hostUpdate(dt){
 // ---------- 스냅샷 (클라이언트도 원본 render로 똑같이 그리기 위한 상태) ----------
 const r1=v=>Math.round(v),r2=v=>Math.round(v*100)/100;
 const FZT=new Set(['bomber']); // v137 뇌관충 도화선도 스냅샷으로 동기화
-const ET=Object.keys(ETYPES),PK=['bolt','boom','seek','Sarrow','Sblade','Sboom','Sstorm','Saura','Slaser','Spulse','Sdash','Sfire'],EBK=['ebullet','bossbullet'],ROTT=new Set(['charger','elite','boss']);
+const ET=Object.keys(ETYPES),PK=['bolt','boom','seek','Sarrow','Sblade','Sboom','Sstorm','Saura','Slaser','Spulse','Sdash','Sfire','Sblast'],EBK=['ebullet','bossbullet'],ROTT=new Set(['charger','elite','boss']); // v15: PK에 Sblast(블레이즈 화염구) 추가
 let snapN=0;const pKey={};
 function nearAny(x,y,ps,m){for(const p of ps)if(Math.abs(p.x-x)<m&&Math.abs(p.y-y)<m*0.8)return true;return false}
 let nidC=0;const nid=o=>o._n||(o._n=(nidC=(nidC+1)&4095)||(nidC=1));
