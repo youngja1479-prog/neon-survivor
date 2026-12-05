@@ -4046,14 +4046,14 @@ function hxBlazeTick(p,dt){if(!p||!G)return;
     if(!lowGfx())burst(p.x,p.y,'#ff6a2a',2,80,0.3,2.2);
     if(p.dashT<=0){hxLavaAdd(p.x,p.y,(p.dashR||70)*1.15,p.dashPadDmg||20,(p.dashPadLife||3.5)*0.8,p.dashBurn||5);
       rings.push({x:p.x,y:p.y,r:0,max:115,t:0,dur:0.3,c:'#ff8a2a'});burst(p.x,p.y,'#ffd27a',14,220,0.35,3);addShake(3)}}}
-// 메이데이: 메테오 낙하 — 화면의 적 밀집 지점·주변에 예고 원 → 거대 운석 6발이 시차를 두고 낙하
+// 메이데이: 메테오 낙하 — 시전자 주변의 적 밀집 지점·화면에 예고 원 → 거대 운석 6발이 시차를 두고 낙하
 function hxBlazeMeteor(me){if(!me||!G)return;
-  const cw=(me.weapons&&me.weapons.flame)||1,am=areaMul(),vh=viewHalf();
-  const pts=[];const hs=densest();if(hs)pts.push({x:hs.x,y:hs.y});
-  const near=nearestN(me.x,me.y,12,Math.min(1100,Math.max(vh.w,vh.h)*1.4));
+  const cw=(me.weapons&&me.weapons.flame)||1,am=areaMul(),vh=viewHalf(),RMAX=Math.max(vh.w,vh.h)*1.25;
+  const pts=[];const hs=densest();if(hs&&Math.hypot(hs.x-me.x,hs.y-me.y)<=RMAX)pts.push({x:hs.x,y:hs.y});
+  const near=nearestN(me.x,me.y,12,Math.max(420,RMAX));
   let guard=0;while(pts.length<6&&guard++<40){
     if(near.length&&Math.random()<0.7){const e=near[(Math.random()*near.length)|0];pts.push({x:e.x+rand(-34,34),y:e.y+rand(-34,34)})}
-    else pts.push({x:camX+rand(-vh.w*0.82,vh.w*0.82),y:camY+rand(-vh.h*0.82,vh.h*0.82)})}
+    else pts.push({x:me.x+rand(-vh.w*0.8,vh.w*0.8),y:me.y+rand(-vh.h*0.8,vh.h*0.8)})}
   const dmg=Math.round(140*(1+0.08*(cw-1))),rad=Math.max(130,155*am);
   for(let i=0;i<pts.length;i++)meteors.push({x:clamp(pts[i].x,-WH+20,WH-20),y:clamp(pts[i].y,-WH+20,WH-20),
     t:-i*0.26,warn:1.1+i*0.05,dmg,rad,hit:false,hx:1,hxR:rad,hxBurn:8,hxPad:4.2});
