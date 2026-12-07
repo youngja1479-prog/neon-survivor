@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>네온 서바이벌 (NEON SURVIVAL) v15</title>
+<title>네온 서바이벌 (NEON SURVIVAL) v16</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#07060f;color:#fff;
@@ -247,7 +247,7 @@ h1{font-size:clamp(34px,6.4vw,62px);font-weight:900;letter-spacing:-.01em;line-h
 
 <div class="ov show" id="title">
   <h1>네온 서바이벌</h1>
-  <div class="sub">NEON SURVIVAL · v15</div>
+  <div class="sub">NEON SURVIVAL · v16</div>
   <div class="box">
     <div class="hrow"><span class="ic"></span><span><b>이동</b> — <b class="m">WASD</b> / 방향키 · 모바일은 화면을 드래그</span></div>
     <div class="hrow k"><span class="ic"></span><span>영웅 <b class="y">네온 생존자</b>·<b class="y">네온 일렉트릭</b>의 기본 무기는 자동으로 발사됩니다. 움직이며 피하는 데 집중하세요.</span></div>
@@ -696,7 +696,10 @@ function hxApplyHero(p,hero){const H=window.HX_HEROES[hero];if(!H||!p)return p;p
   p.weapons={};p.wOrder=[];for(const w of H.w)if(WEAPONS[w]){p.weapons[w]=1;p.wOrder.push(w)}
   if(!p.wOrder.length){p.weapons.bolt=1;p.wOrder.push('bolt')}
   p.passives={};p.pOrder=[];for(const q of H.p)if(PASSIVES[q]){p.passives[q]=1;p.pOrder.push(q)}
+  hxGrantRegen(p); // v16: 모든 캐릭터 기본 지급 패시브 「재생의 반지」 Lv.1
   return p}
+// v16: 「재생의 반지」 Lv.1은 모든 캐릭터가 게임 시작 시 기본 보유한다 (히어로 시작 패시브·교대·재시작 어느 경로에서도 누락 없이)
+function hxGrantRegen(p){if(p&&p.passives&&!p.passives.regen){p.passives.regen=1;if(p.pOrder.indexOf('regen')<0)p.pOrder.push('regen')}return p}
 // 전용 Lv.6: 히어로별로 지정된 항목만 최대 Lv.6, 나머지는 Lv.5
 const maxLv=()=>HX_MAXLV; // 네온 서바이벌: 무기·패시브 만렙 Lv.5
 const pMaxLv=id=>hxIsLv6(id)?HX_LV6_MAX:HX_MAXLV; // 네온 서바이벌: 패시브 — 히어로 전용 항목만 Lv.6
@@ -932,6 +935,7 @@ function newGame(){
   const hp0=isHard()?80:100;
   P={x:0,y:0,r:14,hp:hp0,maxHp:hp0,baseSpd:isHard()?198:210,inv:0,fx:1,fy:0,weapons:{[sw]:1},passives:{},wOrder:[sw],pOrder:[],hurtT:0,moving:false,walk:0,down:false,revT:0,dead:false};
   if(window.HX_START)hxApplyHero(P,window.HX_START.hero||'neon'); // 네온 서바이벌: 히어로별 시작 무기·패시브
+  hxGrantRegen(P); // v16: 히어로 미적용 경로(구 모드)에서도 「재생의 반지」 Lv.1 기본 지급
   if(isCrazy()){
     const wids=Object.keys(WEAPONS),pids=Object.keys(PASSIVES);
     P.weapons={};P.wOrder=[];for(const id of wids){P.weapons[id]=MAXLV;P.wOrder.push(id)}
@@ -2477,9 +2481,9 @@ function setRaidUI(on){if(lobby.heroes)$('pbtn').style.display=on?'flex':'none';
 function beginEngine(diff,gs){const D=rDiffOf(diff);window.__raidMd=diff==='gift'?(gs==='heal'?{name:'힐링 모드',col:'#7dffb0'}:{name:'레이드 · 제작자의 선물',col:'#ff2e63'}):D.hud;savedMode=gameMode;gameMode=D.mode;startWeapon='bolt';newGame();banner=null;G.tip=null;G.tipQ=[];G.tipFlags={loop:1,loop2:1,elite:1};
   window.__raidDrawPlayers=drawRaidWorld;for(const k of ['gozara','kangsan'])for(const f of [0,1])for(const e of [0,1])bossSprite(k,f,e);if(diff==='gift')chabakImg()}
 function endRaid(){clearRunGod();vsHideReadyUI();rjoy=null;joy=null;window.__hxCtlId=null;window.__raidDrawPlayers=null;QM=58;if(R)gameMode=savedMode;R=null;RP=[];state='raidlobby';setRaidUI(false);$('raidLvl').classList.remove('show')}
-function mkPlayer(lp,i){const hp0=isHard()?80:100;const n=Math.max(1,(lobby.players||[]).length),rad=isTower()?220:70,ang=-Math.PI/2+(i*TAU/n);return hxApplyHero({id:lp.id,name:lp.name,col:lp.col,x:Math.cos(ang)*rad,y:Math.sin(ang)*rad,r:14,hp:hp0,maxHp:hp0,baseSpd:isHard()?198:210,inv:0,fx:1,fy:0,
+function mkPlayer(lp,i){const hp0=isHard()?80:100;const n=Math.max(1,(lobby.players||[]).length),rad=isTower()?220:70,ang=-Math.PI/2+(i*TAU/n);return hxGrantRegen(hxApplyHero({id:lp.id,name:lp.name,col:lp.col,x:Math.cos(ang)*rad,y:Math.sin(ang)*rad,r:14,hp:hp0,maxHp:hp0,baseSpd:isHard()?198:210,inv:0,fx:1,fy:0,
   weapons:{[WEAPONS[lp.w]&&!SUB_W.has(lp.w)?lp.w:'bolt']:1},passives:{},wOrder:[WEAPONS[lp.w]&&!SUB_W.has(lp.w)?lp.w:'bolt'],pOrder:[],hurtT:0,moving:false,walk:0,mx:0,my:0,dead:false,
-  level:1,xp:0,need:xpNeed(1),pendingLv:0,timers:{},auraT:0,opts:null,chooseT:0,dmgDone:0,trail:[],combo:0},lobby.heroes?(lp.hero||(window.HX&&window.HX.hero)||'neon'):null)} // 네온 서바이벌 협동에서만 히어로 시작 장비 적용
+  level:1,xp:0,need:xpNeed(1),pendingLv:0,timers:{},auraT:0,opts:null,chooseT:0,dmgDone:0,trail:[],combo:0},lobby.heroes?(lp.hero||(window.HX&&window.HX.hero)||'neon'):null))} // 네온 서바이벌 협동에서만 히어로 시작 장비 적용 · v16 재생의 반지 Lv.1은 항상 지급
 function swapIn(p){P=p;if(p.trail){G.trail=p.trail;G.combo=p.combo|0}G.level=p.level;G.xp=p.xp;G.need=p.need;G.pendingLv=p.pendingLv;G.timers=p.timers;G.auraT=p.auraT}
 function swapOut(p){if(p.trail){p.trail=G.trail;p.combo=G.combo}p.level=G.level;p.xp=G.xp;p.need=G.need;p.pendingLv=G.pendingLv;p.timers=G.timers;p.auraT=G.auraT}
 function coopMode(){const m=(window.HX&&window.HX.coopMode)||'endless';return (m==='ta'||m==='randWep')?m:'endless'}
