@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>네온 서바이벌 (NEON SURVIVAL) v17</title>
+<title>네온 서바이벌 (NEON SURVIVAL) v17.1</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#07060f;color:#fff;
@@ -247,7 +247,7 @@ h1{font-size:clamp(34px,6.4vw,62px);font-weight:900;letter-spacing:-.01em;line-h
 
 <div class="ov show" id="title">
   <h1>네온 서바이벌</h1>
-  <div class="sub">NEON SURVIVAL · v17</div>
+  <div class="sub">NEON SURVIVAL · v17.1</div>
   <div class="box">
     <div class="hrow"><span class="ic"></span><span><b>이동</b> — <b class="m">WASD</b> / 방향키 · 모바일은 화면을 드래그</span></div>
     <div class="hrow k"><span class="ic"></span><span>영웅 <b class="y">네온 생존자</b>·<b class="y">네온 일렉트릭</b>의 기본 무기는 자동으로 발사됩니다. 움직이며 피하는 데 집중하세요.</span></div>
@@ -5188,6 +5188,8 @@ try{if(!localStorage.getItem('neonSurvivorStartW'))localStorage.setItem('neonSur
 const SE_COL='#ff2e93', SE_COL2='#ff8ce0', SE_PINK='#ff5ab0', SE_CREAM='#ffe9a8';
 const SE_T1=60, SE_LIM1=60, SE_T2=120, SE_LIM2=60, SE_CAP_RATE=100/13.6; // 점령 13.6초 체류 = 100%
 const SE_KIT_LIM=300, SE_WATER=60, SE_NOODLE=120, SE_EAT=60, SE_LIM4=60;
+const SE_M1_MIN=1500, SE_M1_MAX=2100; // v17.1 미션 1 사보타지 콘솔 생성 거리 (기존 760~1250 → 훨씬 멀리)
+const SE_M2_BLOCK=5; // v17.1 미션 2: 점령 구역 안에 살아있는 적이 이 수 이상이면 게이지 정지
 const SE_BOSS_HP=65000; // 1인 기준 (인원수는 PARTY_SCALE.boss 로 배수) — 6~8분 성장 플레이어가 60초 안에 격파 가능한 선
 const SE_DOG_HP=240;
 let __seSpeed=1;
@@ -5210,11 +5212,12 @@ function __seInit(){
     if(!__seOn()){if(G.se)delete G.se;return}
     G.se={ph:'pre',t:0,dl:SE_T1,left:SE_T1,gauge:0,inZone:false,inKit:false,
       con:null,zn:null,kit:null,stove:null,table:null,dogs:[],sub:'',subT:0,kleft:0,
+      zoneEnemies:0,blocked:0,
       m1done:0,m2at:0,gapT:0,fail:'',win:0,spawn:1,m4done:0};
   }catch(e){}
 }
 function __seGuestInit(){ // 온라인 게스트: 스냅샷으로만 그리므로 뼈대만 만든다
-  try{if(G&&!G.se)G.se={ph:'pre',t:0,left:SE_T1,gauge:0,sub:'',subT:0,dogs:[],fail:'',win:0,spawn:1}}catch(e){}
+  try{if(G&&!G.se)G.se={ph:'pre',t:0,left:SE_T1,gauge:0,sub:'',subT:0,dogs:[],zoneEnemies:0,blocked:0,fail:'',win:0,spawn:1}}catch(e){}
 }
 
 // ---------- 실패 / 승리 ----------
@@ -5265,13 +5268,18 @@ function seRingPos(c,minD,maxD){
     const x=clamp(c.x+Math.cos(a)*d,-WH+220,WH-220),y=clamp(c.y+Math.sin(a)*d,-WH+220,WH-220);
     if(Math.hypot(x-c.x,y-c.y)>minD*0.62)return{x,y};
   }
-  return{x:clamp(c.x+minD,-WH+220,WH-220),y:c.y};
+  // v17.1 실패 시에도 지도 안쪽(중앙) 방향으로 밀어 최소 거리를 지킨다 (예전엔 clamp 때문에 제자리에 생길 수 있었음)
+  let ax=-c.x,ay=-c.y,L=Math.hypot(ax,ay);
+  if(L<1){const a=Math.random()*TAU;ax=Math.cos(a);ay=Math.sin(a);L=1}
+  return{x:clamp(c.x+ax/L*minD,-WH+220,WH-220),y:clamp(c.y+ay/L*minD,-WH+220,WH-220)};
 }
 
 // ---------- 단계 시작 ----------
 function seStartM1(){
   const se=G.se;se.ph='m1';se.dl=se.t+SE_LIM1;se.left=SE_LIM1;
-  const p=seRingPos(seFirst(),760,1250);
+  let p=seRingPos(seFirst(),SE_M1_MIN,SE_M1_MAX);
+  // v17.1: 지도 경계에 붙어 있을 때도 최소 1200px 이상 떨어지게 재시도
+  for(let i=0;i<6;i++){const f=seFirst();if(!f||Math.hypot(p.x-f.x,p.y-f.y)>=1200)break;p=seRingPos(f,SE_M1_MIN,SE_M1_MAX)}
   se.con={x:p.x,y:p.y,r:58,flash:0};
   seBanner('⚠ 사보타지 발생! 콘솔로 가서 해제하세요 (60초)','#ff2e93',4);
   seAlarm();
@@ -5411,8 +5419,12 @@ function __seTick(dtRaw){
       let inside=false;
       for(const p of sePlayers()){if((p.x-z.x)**2+(p.y-z.y)**2<(z.r+p.r)**2){inside=true;break}}
       se.inZone=inside;
-      if(inside)se.gauge=Math.min(100,se.gauge+SE_CAP_RATE*dt);
-      else se.gauge=Math.max(0,se.gauge-SE_CAP_RATE*0.2*dt);
+      // v17.1: 구역 원 안에 살아있는 적이 SE_M2_BLOCK마리 이상이면 점령 게이지 정지
+      let zin=0;
+      for(const e of enemies){if(!e||e.dead)continue;const ex=e.x-z.x,ey=e.y-z.y;if(ex*ex+ey*ey<z.r*z.r)zin++}
+      se.zoneEnemies=zin;se.blocked=(zin>=SE_M2_BLOCK)?1:0;
+      if(inside&&!se.blocked)se.gauge=Math.min(100,se.gauge+SE_CAP_RATE*dt);
+      else if(!inside)se.gauge=Math.max(0,se.gauge-SE_CAP_RATE*0.2*dt);
       if(se.gauge>=100){seM2Done();return}
       break}
     case 'gap2':
@@ -5462,7 +5474,7 @@ function seLabel(){
     case 'pre':return '⚡ '+Math.ceil(Math.max(0,SE_T1-se.t))+'초 후 미션 발생';
     case 'm1':return '미션 1 · 사보타지 끄기';
     case 'gap1':return '사보타지 해제 완료 · 다음 미션 준비…';
-    case 'm2':return '미션 2 · 구역 점령 '+Math.floor(se.gauge||0)+'%';
+    case 'm2':return '미션 2 · 구역 점령 '+Math.floor(se.gauge||0)+'%'+(se.blocked?' · ⛔ 정지':'');
     case 'gap2':return '점령 완료 · 부엌 준비 중… '+Math.max(0,Math.ceil(se.left||0))+'초';
     case 'm3':return se.sub==='water'?'미션 3 · 물 끓이기 '+Math.floor(se.subT||0)+'/60초'
       :se.sub==='noodle'?'미션 3 · 라면 끓이기 '+Math.floor(se.subT||0)+'/120초'
@@ -5476,7 +5488,7 @@ function seLabel(){
 function seHUDLabel(){
   const se=G&&G.se;if(!se)return '';
   if(se.ph==='m1')return '표시된 콘솔로 이동해 접촉하세요';
-  if(se.ph==='m2')return se.inZone?'점령 중… 원 밖으로 나가면 게이지가 줄어듭니다':'원 안으로 들어가 점령하세요';
+  if(se.ph==='m2')return se.blocked?('⛔ 구역 안의 적 '+(se.zoneEnemies|0)+'마리 — 처치해야 점령됩니다'):(se.inZone?'점령 중… 원 밖으로 나가면 게이지가 줄어듭니다':'원 안으로 들어가 점령하세요');
   if(se.ph==='m3'){
     if(se.sub==='water')return se.inKit?'물 끓이는 중…':'부엌 구역 안에 있어야 타이머가 흐릅니다';
     if(se.sub==='noodle')return se.inKit?'라면 끓는 중… 적 공세가 강해집니다':'부엌 구역 안에 있어야 타이머가 흐릅니다';
@@ -5507,8 +5519,9 @@ function __seHUD(){
     const bw=Math.min(280,W*0.6),bx=(W-bw)/2;
     ctx.fillStyle='rgba(255,255,255,.14)';roundRect(bx,y,bw,7,4);ctx.fill();
     const g=Math.max(0,Math.min(100,se.gauge||0))/100;
-    ctx.fillStyle='#ff2e93';roundRect(bx,y,Math.max(0,bw*g),7,4);ctx.fill();
-    ctx.font=fnt(800,10*S0);ctx.fillStyle='#ffd0e4';ctx.textAlign='center';ctx.fillText(Math.floor(se.gauge||0)+'%',W/2,y+18);
+    ctx.fillStyle=se.blocked?'#ff5a1f':'#ff2e93';roundRect(bx,y,Math.max(0,bw*g),7,4);ctx.fill();
+    ctx.font=fnt(800,10*S0);ctx.fillStyle=se.blocked?'#ffc9a8':'#ffd0e4';ctx.textAlign='center';
+    ctx.fillText(se.blocked?('⛔ '+Math.floor(se.gauge||0)+'% (적 '+(se.zoneEnemies|0)+'마리)') : (Math.floor(se.gauge||0)+'%'),W/2,y+18);
     y+=24;
   }
   // 미션 3: 단계 + 커피·인절미 HP
@@ -5585,20 +5598,21 @@ function __seDrawWorld(){
   // 미션 2: 점령 구역
   if(se.ph==='m2'&&se.zn){
     const z=se.zn,g=Math.max(0,Math.min(1,(se.gauge||0)/100));
+    const blk=!!se.blocked,ze=se.zoneEnemies|0;
     ctx.save();ctx.translate(z.x,z.y);
     const gr=ctx.createRadialGradient(0,0,z.r*0.12,0,0,z.r);
     gr.addColorStop(0,'rgba(255,46,147,'+(0.06+0.05*pulse).toFixed(3)+')');
-    gr.addColorStop(1,'rgba(255,46,147,0.30)');
+    gr.addColorStop(1,blk?'rgba(255,90,31,0.32)':'rgba(255,46,147,0.30)');
     ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,z.r,0,TAU);ctx.fill();
-    ctx.strokeStyle='rgba(255,46,147,'+(0.5+0.4*pulse).toFixed(3)+')';ctx.lineWidth=4;
+    ctx.strokeStyle=blk?'rgba(255,90,31,'+(0.6+0.35*pulse).toFixed(3)+')':'rgba(255,46,147,'+(0.5+0.4*pulse).toFixed(3)+')';ctx.lineWidth=blk?6:4;
     ctx.beginPath();ctx.arc(0,0,z.r,0,TAU);ctx.stroke();
     ctx.setLineDash([14,12]);ctx.lineDashOffset=-t*40;
-    ctx.strokeStyle='rgba(255,138,200,.55)';ctx.lineWidth=2;
+    ctx.strokeStyle=blk?'rgba(255,150,90,.6)':'rgba(255,138,200,.55)';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(0,0,z.r*0.72,0,TAU);ctx.stroke();ctx.setLineDash([]);
-    ctx.strokeStyle='#ff2e93';ctx.lineWidth=7;ctx.lineCap='round';
+    ctx.strokeStyle=blk?'#ff5a1f':'#ff2e93';ctx.lineWidth=7;ctx.lineCap='round';
     ctx.beginPath();ctx.arc(0,0,z.r-10,-Math.PI/2,-Math.PI/2+TAU*g);ctx.stroke();
-    ctx.fillStyle='#ffd9ec';ctx.font=fnt(900,16);ctx.textAlign='center';
-    ctx.fillText('점령 구역 '+Math.floor((se.gauge||0))+'%',0,-z.r-14);
+    ctx.fillStyle=blk?'#ffc9a8':'#ffd9ec';ctx.font=fnt(900,16);ctx.textAlign='center';
+    ctx.fillText(blk?('⛔ 적 '+ze+'마리 — 처치 후 점령'):('점령 구역 '+Math.floor((se.gauge||0))+'%'),0,-z.r-14);
     ctx.restore();
   }
   // 미션 3: 부엌
@@ -5693,6 +5707,7 @@ function __seSnap(){
   const se=G&&G.se;if(!se)return null;
   const R1=Math.round;
   return {p:se.ph,t:R1(se.t||0),l:R1(se.left||0),g:R1(se.gauge||0),s:se.sub||'',st:R1(se.subT||0),
+    zi:se.inZone?1:0,zb:se.blocked?1:0,ze:R1(se.zoneEnemies||0),
     c:se.con?[R1(se.con.x),R1(se.con.y)]:0,z:se.zn?[R1(se.zn.x),R1(se.zn.y),R1(se.zn.r)]:0,
     k:se.kit?[R1(se.kit.x),R1(se.kit.y),R1(se.kit.r)]:0,
     d:(se.dogs||[]).map(d=>[R1(d.x),R1(d.y),R1(d.hp)]),
@@ -5702,6 +5717,7 @@ function __seApply(d){
   if(!G)return;
   const se=G.se||(G.se={t:0,gauge:0,sub:'',subT:0,dogs:[],spawn:1});
   se.ph=d.p;se.t=d.t;se.left=d.l;se.gauge=d.g;se.sub=d.s||'';se.subT=d.st||0;
+  se.inZone=!!d.zi;se.blocked=d.zb?1:0;se.zoneEnemies=d.ze||0;
   se.con=d.c?{x:d.c[0],y:d.c[1],r:58}:null;
   if(d.z)se.zn={x:d.z[0],y:d.z[1],r:d.z[2]};
   if(d.k){se.kit={x:d.k[0],y:d.k[1],r:d.k[2]};if(!se.table){se.table={x:se.kit.x+128,y:se.kit.y-26};se.stove={x:se.kit.x-118,y:se.kit.y-36}}}
@@ -5721,6 +5737,7 @@ window.__se={
   get s(){return G&&G.se||null},
   state(){const se=G&&G.se;return se?{ph:se.ph,t:+se.t.toFixed(1),left:+(se.left||0).toFixed(1),
     sub:se.sub,subT:+(se.subT||0).toFixed(1),gauge:+(se.gauge||0).toFixed(1),
+    inZone:!!se.inZone,blocked:!!se.blocked,zoneEnemies:se.zoneEnemies|0,blockAt:SE_M2_BLOCK,m1Range:[SE_M1_MIN,SE_M1_MAX],
     dogs:(se.dogs||[]).map(d=>Math.round(d.hp)),fail:se.fail,win:se.win,
     con:se.con?{x:Math.round(se.con.x),y:Math.round(se.con.y)}:null,
     zn:se.zn?{x:Math.round(se.zn.x),y:Math.round(se.zn.y),r:se.zn.r}:null,
