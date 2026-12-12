@@ -4,7 +4,7 @@
  * - heroes/(네온 서바이벌) 요청: 손대지 않고 네트워크로 그대로 통과
  * - 그 밖의 요청도 간섭하지 않는다.
  */
-const CACHE = 'ns1-pwa-v2';
+const CACHE = 'ns1-pwa-v3';
 const SHELL = [
   './',
   './index.html',
