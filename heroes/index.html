@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>네온 서바이벌 (NEON SURVIVAL) v18</title>
+<title>네온 서바이벌 (NEON SURVIVAL) v18.1</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#07060f;color:#fff;
@@ -247,7 +247,7 @@ h1{font-size:clamp(34px,6.4vw,62px);font-weight:900;letter-spacing:-.01em;line-h
 
 <div class="ov show" id="title">
   <h1>네온 서바이벌</h1>
-  <div class="sub">NEON SURVIVAL · v18</div>
+  <div class="sub">NEON SURVIVAL · v18.1</div>
   <div class="box">
     <div class="hrow"><span class="ic"></span><span><b>이동</b> — <b class="m">WASD</b> / 방향키 · 모바일은 화면을 드래그</span></div>
     <div class="hrow k"><span class="ic"></span><span>영웅 <b class="y">네온 생존자</b>·<b class="y">네온 일렉트릭</b>의 기본 무기는 자동으로 발사됩니다. 움직이며 피하는 데 집중하세요.</span></div>
@@ -1299,14 +1299,14 @@ function hurtEnemy(e,dmg,kx,ky,kb,q){
   if(e.kind==='chabak'){e.flash=0.1;if(!q&&Math.random()<0.06)dmgText(e.x,e.y-e.r,'무적','#ff4dff',16);return} // v138 차박후 강산: 처치 불가
   const crit=Math.random()<0.1;dmg*=dmgMul()*(crit?2:1)*rand(0.9,1.1);
   {const _g=giftR();if(_g&&_g.gift==='heal')dmg=Math.max(dmg,e.hp+1)} // v138 힐링: 모든 몬스터(보스 포함) 한 방
-  e.hp-=dmg;e.flash=0.1;if(window.__raid&&__raid.R&&__raid.R.host&&P&&P.id)try{P.dmgDone=(P.dmgDone||0)+dmg}catch(_){}
+  e.hp-=dmg;e.flash=0.1;if(window.__nxTrack&&P&&P.id)P.dmgDone=(P.dmgDone||0)+dmg
   if(kb){const l=Math.sqrt(kx*kx+ky*ky)||1;e.kbx+=kx/l*kb*e.kbRes;e.kby+=ky/l*kb*e.kbRes}
   if(!q)dmgText(e.x,e.y-e.r,dmg,crit?'#ffd84d':'#ffffff',crit?20:14);
   if(e.hp<=0)killEnemy(e,q);else if(!q)S.hit();
 }
 function killEnemy(e,q){
   if(e&&e._vsP){const rr=window.__raid;if(rr&&rr.R&&rr.R.host&&rr.hurtP)rr.hurtP(e._vsP,1e9);return}
-  e.dead=true;G.kills++;if(window.__raid&&__raid.R&&__raid.R.host&&P&&P.id)P.kills=(P.kills||0)+1;tdGrantCores(e);const T=ETYPES[e.type];
+  e.dead=true;G.kills++;if(window.__nxTrack&&P)P.kills=(P.kills||0)+1;tdGrantCores(e);const T=ETYPES[e.type];
   if(!q||e.type==='boss'||e.type==='elite'||Math.random()<0.12)burst(e.x,e.y,T.color,e.type==='boss'?80:(e.type==='brute'?18:9),e.type==='boss'?400:180,0.5,e.type==='boss'?5:3);
   S.kill();
   if(e.type==='boss'&&giftR()){addShake(8);G.boss=null;rings.push({x:e.x,y:e.y,r:0,max:200,t:0,dur:0.5,c:'#ff2e63'});for(let i=0;i<8;i++)dropGem(e.x+rand(-50,50),e.y+rand(-50,50),5);return} // v138 제작자의 선물: 보스가 잡몹처럼 나오므로 보상 축소
@@ -2397,7 +2397,7 @@ function createRoom(tries,slot){tries=tries||0;stopProbe();cleanupNet();myId='p0
   peer.on('open',()=>{if(net!==my)return;my.open=true;clearTimeout(to);msg(pub?'공개방 #'+slot+' — 공개방 목록에서 누구나 참가할 수 있어요 (최대 4명)':(pubFull?'공개방 자리(10개)가 모두 차서 비공개 코드 방으로 만들었어요. ':'')+'친구에게 코드를 알려주세요 (최대 4명)');pubFull=false});
   peer.on('connection',c=>{if(net!==my)return;c.on('open',()=>{
       if(c.metadata&&c.metadata.probe){const h=lobby.players[0];try{c.send({t:'info',name:h?h.name:'P1',n:lobby.players.length,diff:lobby.diff,st:R?'game':'wait'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},300);return}
-      // v18: 재접속(rejoin) 메시지가 먼저 올 수 있으므로 260ms 기다렸다가 자리 배정
+      // v18/v18.1: 재접속(rejoin) 메시지가 먼저 올 수 있으므로 260ms 기다렸다가 자리 배정
       c._rjT=setTimeout(()=>{c._rjT=0;if(c._rj||c._dead||!c.open)return;
         if(lobby.players.length>=4||R){try{c.send({t:'full'})}catch(e){}setTimeout(()=>c.close(),400);return}
         let n=0;while(lobby.players.some(p=>p.id==='p'+n))n++;const id='p'+n;c.pid=id;conns.push(c);
@@ -3462,7 +3462,7 @@ function snapFor(c){const sn=c._sn=(c._sn||0)+1;const full=sn%30===1,slow=full||
     o.AM=RP.map(p=>p.aim&&!p.dead?[r1(p.aim[0]),r1(p.aim[1])]:0);o.PU=pickups.filter(i=>inV(i.x,i.y,150)).map(i=>[i.type,r1(i.x),r1(i.y),r2(i.t)]);o.MN=mines.filter(m=>inV(m.x,m.y,150)).map(m=>[r1(m.x),r1(m.y),r2(m.t),m.sk?1:0])}
   for(const k of STK){if(!(k in o))continue;const js=JSON.stringify(o[k]);if(!full&&last[k]===js)delete o[k];else last[k]=js}
   return o}
-function sendSnaps(){nxTier();for(const c of conns)if(c.open&&!(c.metadata&&c.metadata.probe))try{c.send(snapFor(c))}catch(e){}}
+function sendSnaps(){nxTier();for(const c of conns)if(c.open&&!(c.metadata&&c.metadata.probe)){try{const d=c.dataChannel;if(d&&d.bufferedAmount>8192){NX.drop++;continue}}catch(e){}try{c.send(snapFor(c))}catch(e){}}}
 let lastMyHp=null;
 function applySnap(d){R.t=d.T;G.t=d.T;R.phase=d.ph;R.diff=d.diff;
   if(d.RWN){R.rw=d.RWN[0]?1:0;R.rwNext=d.RWN[1];G.rwNext=d.RWN[1]} // v13 랜덤 무기: 게스트도 교체 카운트다운 표시
@@ -3865,14 +3865,15 @@ window.__heroesRaid={
 };
 
 // ============================================================================================
-// v18 온라인 풀 강화 — 연결·안정성 / 저대역폭 대응 / 인게임 협동 / 로비·결과판
+// v18.1 성능 핫픽스 — shadowBlur 제거 / 매 프레임 DOM·할당 제거 / 스냅샷 다이어트 / 솔로 0 오버헤드
+//   v18 온라인 풀 강화(연결·안정성 / 저대역폭 대응 / 인게임 협동 / 로비·결과판) 기반
 //   이 블록은 레이드 IIFE 안쪽(마지막 })(); 앞)에 들어간다. R·RP·conns·peer·hostConn·net 등 사용 가능.
 // ============================================================================================
 const NXG=18;                       // 끊김 유예(초)
 const NXT=20000;                    // 방 생성·참가 타임아웃(ms)
 const NXQ=[{k:'come',t:'모여!',c:'#4df3ff'},{k:'danger',t:'위험!',c:'#ff4d6d'},{k:'boss',t:'보스!',c:'#ffd84d'},{k:'thanks',t:'고마워!',c:'#7dff6b'}];
-const NX={rtt:0,rttAt:0,worst:0,bad:0,ready:false,re:0,reT:0,reN:0,reLast:0,reIv:0,rePeer:null,reConn:null,sid:'',qp:[],res:null,toastT:0,joined:0,prevState:''};
-const NXC={e:320,b:700,p:300,g:900};
+const NX={rtt:0,rttAt:0,worst:0,bad:0,ready:false,re:0,reT:0,reN:0,reLast:0,reIv:0,rePeer:null,reConn:null,sid:'',qp:[],res:null,toastT:0,joined:0,prevState:'',uiOn:-1,drop:0,skip:0,txtW:{},netTxt:'',netW:0};
+const NXC={e:220,b:450,p:200,g:260};  // v18.1: 스냅샷 상한 대폭 축소(모바일 GC·대역폭 렉 방지)
 try{NX.sid=sessionStorage.getItem('nxSid')||'';if(!NX.sid){NX.sid=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);sessionStorage.setItem('nxSid',NX.sid)}}catch(e){NX.sid='x'+(Math.random()*1e9|0)}
 function nxPlain(s){return String(s==null?'':s).replace(/[<>&"']/g,'').slice(0,10)}
 function nxNick(){try{const n=(localStorage.getItem('neonNick')||'').trim();return n?nxPlain(n):''}catch(e){return ''}}
@@ -3884,10 +3885,10 @@ function nxSetNick(n){n=nxPlain(String(n||'').trim());if(!n)return;try{localStor
 function nxEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 // ---------- 핑 / 적응형 전송 ----------
 function nxRtt(ms){if(!(ms>=0)||ms>4000)return;NX.rtt=NX.rtt?NX.rtt*0.65+ms*0.35:ms;NX.rttAt=performance.now();nxTier()}
-function nxTier(){const busy=conns.some(c=>{try{const d=c.dataChannel;return d&&d.bufferedAmount>24576}catch(e){return false}});
-  const bad=(NX.rtt>=180&&performance.now()-NX.rttAt<12000)||busy;
+function nxBusy(){for(let i=0;i<conns.length;i++){const c=conns[i];try{const d=c&&c.dataChannel;if(d&&d.bufferedAmount>8192)return true}catch(e){}}return false}
+function nxTier(){const bad=(NX.rtt>=180&&performance.now()-NX.rttAt<12000)||nxBusy();
   NX.bad=bad?1:0;NX.worst=NX.rtt;
-  if(bad){NXC.e=200;NXC.b=420;NXC.p=190;NXC.g=560}else{NXC.e=320;NXC.b=700;NXC.p=300;NXC.g=900}}
+  if(bad){NXC.e=130;NXC.b=240;NXC.p=110;NXC.g=120}else{NXC.e=220;NXC.b=450;NXC.p=200;NXC.g=260}}
 function nxSnapIv(){return NX.bad?0.1:1/15}      // RTT 높음·패킷 밀림 → 15Hz → 10Hz
 function nxInIv(){return NX.bad?0.09:0.05}       // 입력 20Hz → 11Hz
 function nxPingTick(){if(!net||!net.role)return;const ts=Math.round(performance.now());
@@ -3906,21 +3907,26 @@ function nxQp(k){if(!R)return;const D=NXQ.find(q=>q.k===k);if(!D)return;
   const m={t:'qp',k,id:me.id,x:Math.round(me.x),y:Math.round(me.y),n:me.name};
   nxQpShow(k,m.x,m.y,me.name);bcast(m)}
 function nxQpShow(k,x,y,n){NX.qp.push({k,x:+x||0,y:+y||0,n:String(n||'?').slice(0,10),t:performance.now()});if(NX.qp.length>24)NX.qp.shift()}
-function nxQpDraw(){const now=performance.now();NX.qp=NX.qp.filter(q=>now-q.t<2400);
-  for(const q of NX.qp){const D=NXQ.find(o=>o.k===q.k)||NXQ[0],age=(now-q.t)/1000,k=Math.min(1,age/0.55);
+function nxQpDraw(){if(!NX.qp.length)return;                       // v18.1: 핑이 없으면 즉시 반환(매 프레임 filter 할당 제거)
+  const now=performance.now();let live=0;
+  for(let i=0;i<NX.qp.length;i++){const q=NX.qp[i];if(now-q.t<2400)NX.qp[live++]=q}   // 만료 항목만 제자리 정리
+  NX.qp.length=live;if(!live)return;
+  ctx.font='900 13px '+FONT;
+  for(const D of NXQ)if(NX.txtW[D.k]==null)NX.txtW[D.k]=ctx.measureText(D.t).width;   // 라벨 폭은 최초 1회만 측정
+  for(let i=0;i<live;i++){const q=NX.qp[i],D=NXQ.find(o=>o.k===q.k)||NXQ[0],age=(now-q.t)/1000,k=Math.min(1,age/0.55),al=Math.max(0,1-age/2.4);
     const sx=(q.x-camX)*VS+W/2,sy=(q.y-camY)*VS+H/2;
-    ctx.save();ctx.globalAlpha=Math.max(0,1-age/2.4);
-    ctx.strokeStyle=D.c;ctx.lineWidth=3.5;ctx.shadowColor=D.c;ctx.shadowBlur=12;
-    ctx.beginPath();ctx.ellipse(sx,sy,10+70*k,(10+70*k)*0.42,0,0,TAU);ctx.stroke();
-    ctx.beginPath();ctx.ellipse(sx,sy,6+40*k,(6+40*k)*0.42,0,0,TAU);ctx.globalAlpha*=0.6;ctx.stroke();ctx.shadowBlur=0;
-    ctx.globalAlpha=Math.max(0,1-age/2.4);ctx.font='900 13px '+FONT;const tw=ctx.measureText(D.t).width;
-    const bx=sx-tw/2-8,by=sy-46-12*k;
-    ctx.fillStyle='rgba(6,5,18,.82)';ctx.strokeStyle=D.c;ctx.lineWidth=1.6;
+    ctx.save();ctx.strokeStyle=D.c;
+    // v18.1: shadowBlur(모바일 Canvas 2D FPS 치명) 대신 이중 스트로크로 발광 표현
+    ctx.globalAlpha=al*0.22;ctx.lineWidth=7;ctx.beginPath();ctx.ellipse(sx,sy,10+70*k,(10+70*k)*0.42,0,0,TAU);ctx.stroke();
+    ctx.globalAlpha=al;ctx.lineWidth=3.2;ctx.beginPath();ctx.ellipse(sx,sy,10+70*k,(10+70*k)*0.42,0,0,TAU);ctx.stroke();
+    ctx.globalAlpha=al*0.6;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(sx,sy,6+40*k,(6+40*k)*0.42,0,0,TAU);ctx.stroke();
+    const tw=NX.txtW[D.k]||0,bx=sx-tw/2-8,by=sy-46-12*k;
+    ctx.globalAlpha=al;ctx.fillStyle='rgba(6,5,18,.82)';ctx.strokeStyle=D.c;ctx.lineWidth=1.6;
     if(ctx.roundRect){ctx.beginPath();ctx.roundRect(bx,by,tw+16,22,11);ctx.fill();ctx.stroke()}
     else{ctx.fillRect(bx,by,tw+16,22);ctx.strokeRect(bx,by,tw+16,22)}
     ctx.fillStyle=D.c;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(D.t,bx+8,by+12);
     ctx.textAlign='left';ctx.fillStyle='rgba(255,255,255,.72)';ctx.font='800 10px '+FONT;
-    ctx.fillText(String(q.n).slice(0,10),sx+14,sy+16);ctx.restore()}}
+    ctx.fillText(String(q.n).slice(0,10),sx+14,sy+16);ctx.font='900 13px '+FONT;ctx.restore()}}
 // ---------- 구조(부활) ----------
 const NX_RESCUE=2.5,NX_RESCUE_R=92,NX_RESCUE_HP=0.3;
 function nxRescueTick(dt){if(!R||!R.host||R.mi||R.diff==='vs'||R.diff==='tower')return;
@@ -4069,29 +4075,33 @@ function nxHostRejoin(c,d){const pid=String(d.pid||''),sid=String(d.sid||'');
   try{c.send({t:'resume',id:lp.id,lobby:1})}catch(e){}syncLobby()}
 // ---------- 프레임 훅 ----------
 function nxFrame(dt){if(!R)return;
-  if(R.host){
+  if(R.host){window.__nxTrack=RP.length>1?1:0;   // v18.1: 호스트 협동일 때만 딜·킬 집계(솔로 0 오버헤드)
     for(const p of RP)if(p.dc){p.dcT-=dt;if(p.dcT<=0){p.dc=false;p.left=true;p.dead=true;p.hp=0;p.mx=0;p.my=0;rbanner(p.name+' 연결이 끊겨 팀에서 이탈했습니다','#ff8c8c',2.5)}}
     nxRescueTick(dt)}
-  if(net.role==='host'){for(const lp of lobby.players)if(lp.dc&&R){/*in-game handled above*/}}
   nxUi()}
-function nxUi(){let bar=document.getElementById('nxQpBar');
-  const on=!!(R&&state==='raid'&&net&&(net.role==='host'||net.role==='client')&&RP.length>1);
-  if(!bar&&on){bar=document.createElement('div');bar.id='nxQpBar';
-    bar.innerHTML=NXQ.map(q=>'<button type="button" data-k="'+q.k+'">'+q.t+'</button>').join('');
-    document.body.appendChild(bar);
-    bar.addEventListener('pointerdown',e=>{if(e.target.closest('button')){e.preventDefault();e.stopPropagation()}});
-    bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();e.stopPropagation();nxQp(b.dataset.k)})}
-  if(bar)bar.classList.toggle('show',on)}
+function nxUi(){const on=!!(R&&state==='raid'&&net&&(net.role==='host'||net.role==='client')&&RP.length>1);
+  if(on===NX.uiOn)return;                        // v18.1: 상태가 바뀔 때만 DOM 조회·classList 갱신
+  NX.uiOn=on;
+  let bar=document.getElementById('nxQpBar');
+  if(on){if(!bar){bar=document.createElement('div');bar.id='nxQpBar';
+      bar.innerHTML=NXQ.map(q=>'<button type="button" data-k="'+q.k+'">'+q.t+'</button>').join('');
+      document.body.appendChild(bar);
+      bar.addEventListener('pointerdown',e=>{if(e.target.closest('button')){e.preventDefault();e.stopPropagation()}});
+      bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();e.stopPropagation();nxQp(b.dataset.k)})}
+    bar.classList.add('show')}
+  else if(bar)bar.classList.remove('show')}
 // ---------- 월드 오버레이 (퀵핑 파동 · 팀원 화살표 · 파티 HP · 핑) ----------
-function nxDraw(){if(!R||!RP.length)return;
-  nxQpDraw();
+function nxDraw(){if(!R)return;
   const online=!!(net&&(net.role==='host'||net.role==='client'));
+  if(!online&&!NX.qp.length)return;              // v18.1: 솔로·핑 없음 → 오버레이 작업 0
+  nxQpDraw();
   if(!online||RP.length<2)return;
-  // 구조 게이지
+  // 구조 게이지 (v18.1: shadowBlur 제거 → 넓은 반투명 스트로크 + 얇은 밝은 스트로크)
   for(const p of RP){if(!p.rescue||p.rescue<=0)continue;const sx=(p.x-camX)*VS+W/2,sy=(p.y-camY)*VS+H/2;
     const k=Math.min(1,p.rescue/NX_RESCUE);
-    ctx.save();ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.arc(sx,sy,30,0,TAU);ctx.stroke();
-    ctx.strokeStyle='#7dffb0';ctx.shadowColor='#7dffb0';ctx.shadowBlur=10;ctx.beginPath();ctx.arc(sx,sy,30,-Math.PI/2,-Math.PI/2+TAU*k);ctx.stroke();ctx.shadowBlur=0;
+    ctx.save();ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.arc(sx,sy,30,0,TAU);ctx.stroke();
+    ctx.lineWidth=9;ctx.strokeStyle='rgba(125,255,176,.22)';ctx.beginPath();ctx.arc(sx,sy,30,-Math.PI/2,-Math.PI/2+TAU*k);ctx.stroke();
+    ctx.lineWidth=4;ctx.strokeStyle='#7dffb0';ctx.beginPath();ctx.arc(sx,sy,30,-Math.PI/2,-Math.PI/2+TAU*k);ctx.stroke();
     ctx.fillStyle='#7dffb0';ctx.font='900 11px '+FONT;ctx.textAlign='center';ctx.fillText('구조 중 '+Math.round(k*100)+'%',sx,sy-40);ctx.restore()}
   // 화면 밖 팀원 화살표 + 거리
   const me=RP.find(p=>(p.id===(window.__hxCtlId||myId)))||RP[0];
@@ -4103,9 +4113,12 @@ function nxDraw(){if(!R||!RP.length)return;
     const rr=Math.max(24,Math.min(maxX,maxY));
     const bx=cx+Math.cos(a)*rr,by=cy+Math.sin(a)*rr;
     const dist=Math.round(Math.hypot(p.x-me.x,p.y-me.y)/10);
+    const ac=p.dead?'rgba(255,140,140,.92)':p.col;
     ctx.save();ctx.translate(bx,by);ctx.rotate(a);
-    ctx.fillStyle=p.dead?'rgba(255,140,140,.92)':p.col;ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=10;
-    ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-7,7.5);ctx.lineTo(-2,0);ctx.lineTo(-7,-7.5);ctx.closePath();ctx.fill();ctx.shadowBlur=0;
+    // v18.1: shadowBlur 대신 반투명 확대 삼각형 1회로 발광 표현
+    ctx.globalAlpha=0.3;ctx.fillStyle=ac;
+    ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(-10,10);ctx.lineTo(-3,0);ctx.lineTo(-10,-10);ctx.closePath();ctx.fill();
+    ctx.globalAlpha=1;ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-7,7.5);ctx.lineTo(-2,0);ctx.lineTo(-7,-7.5);ctx.closePath();ctx.fill();
     ctx.rotate(-a);ctx.font='900 10px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=p.dead?'#ff8c8c':p.col;
     ctx.fillText((p.dead?'💀 ':'')+dist+'m',0,17);ctx.restore()}
   // 파티 HP + 핑 HUD
@@ -4113,24 +4126,24 @@ function nxDraw(){if(!R||!RP.length)return;
   ctx.save();ctx.textBaseline='middle';ctx.textAlign='left';
   ctx.font='900 10.5px '+FONT;
   const net_txt=NX.rtt>0?('📶 '+Math.round(NX.rtt)+'ms'+(NX.bad?' · 저신호':'')+(net.role==='host'?' · HOST':' · GUEST')):'📶 측정 중…';
-  const pw=ctx.measureText(net_txt).width+14;
-  ctx.fillStyle='rgba(6,5,18,.62)';roundRect(10,y0-13,pw,18,8);ctx.fill();
+  if(net_txt!==NX.netTxt){NX.netTxt=net_txt;NX.netW=ctx.measureText(net_txt).width+14}   // v18.1: 문구 바뀔 때만 측정
+  ctx.fillStyle='rgba(6,5,18,.62)';ctx.fillRect(10,y0-13,NX.netW,18);
   ctx.fillStyle=NX.bad?'#ffd84d':(NX.rtt>=90?'#9fe8ff':'#7dffb0');ctx.fillText(net_txt,17,y0-3.5);
   let yy=y0+12;
-  for(const p of RP){if(p===me&&RP.length>1){/* 나도 표시 */}
+  ctx.font='900 9px '+FONT;
+  for(const p of RP){
     const k=Math.max(0,Math.min(1,p.hp/(p.maxHp||1)));
-    ctx.fillStyle='rgba(6,5,18,.62)';roundRect(10,yy-6,bw,bh,5);ctx.fill();
-    ctx.fillStyle=p.dead?'rgba(255,80,110,.5)':p.col;
-    if(!p.dead){roundRect(10,yy-6,Math.max(3,bw*k),bh,5);ctx.fill()}
-    ctx.fillStyle='#fff';ctx.font='900 9px '+FONT;
+    ctx.fillStyle='rgba(6,5,18,.62)';ctx.fillRect(10,yy-6,bw,bh);
+    if(!p.dead){ctx.fillStyle=p.col;ctx.fillRect(10,yy-6,Math.max(3,bw*k),bh)}
+    ctx.fillStyle='#fff';
     const nm=(String(p.name).slice(0,6))+(p.id===(window.__hxCtlId||myId)?' (나)':'');
     ctx.fillText(nm+(p.dc?' ⚠':''),14,yy-0.5);
     ctx.textAlign='right';ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillText(p.dead?(p.reviveT>0?Math.ceil(p.reviveT)+'s':'💀'):Math.ceil(p.hp),10+bw-4,yy-0.5);ctx.textAlign='left';
     yy+=bh+3;if(yy>H*0.52)break}
   ctx.restore()}
 // ---------- 상태 초기화 ----------
-function nxReset(){NX.qp=[];NX.res=null;NX.ready=false;try{nxUi()}catch(e){}}
-function nxLobbyReset(){NX.res=null;NX.qp=[]}
+function nxReset(){NX.qp=[];NX.res=null;NX.ready=false;NX.uiOn=-1;window.__nxTrack=0;try{nxUi()}catch(e){}}
+function nxLobbyReset(){NX.res=null;NX.qp=[];NX.uiOn=-1;window.__nxTrack=0}
 function nxAutoJoin(){let c='';try{const sp=new URL(location.href).searchParams;c=sp.get('room')||sp.get('code')||''}catch(e){}
   c=String(c).toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4){NX.joined=0;return}
   if(NX.joined===c||net.role==='host'||net.role==='client')return;NX.joined=c;
@@ -4184,10 +4197,14 @@ window.__nx={get rtt(){return Math.round(NX.rtt)},get bad(){return NX.bad},get g
   caps:()=>({e:NXC.e,b:NXC.b,p:NXC.p,g:NXC.g,snap:nxSnapIv(),input:nxInIv()}),
   ping:(ms)=>nxRtt(ms),rescueTick:nxRescueTick,reviveBy:(id)=>{const p=RP.find(q=>q.id===id),b=RP.find(q=>q.id===myId);if(p&&b&&R&&R.host)nxReviveBy(p,b);return !!(p&&b)},
   toggleReady:nxToggleReady,get ready(){return NX.ready},
+  get drop(){return NX.drop},get track(){return window.__nxTrack||0},get uiOn(){return NX.uiOn},get qpN(){return NX.qp.length},
   // ---- 검증용(헤드리스: WebRTC 불가 환경에서 메시지 경로를 직접 태운다) ----
   tick:(dt)=>nxFrame(dt),snapFor:(pid)=>snapFor({pid,_sn:0}),
   hostMsg:(d,pid)=>{const c={pid,open:true,metadata:null,sent:[],send(o){this.sent.push(o)},on(){},close(){}};conns.push(c);try{onHostData(c,d)}finally{conns=conns.filter(x=>x!==c)}return c.sent},
   clientMsg:(d)=>onClientData(d),peerLost:(pid)=>{const c=conns.find(x=>x.pid===pid)||{pid};nxHostPeerLost(c);return true},
+  dropTest:(buf)=>{const c={open:true,pid:'px',metadata:null,dataChannel:{bufferedAmount:buf},sent:[],send(o){this.sent.push(o)},on(){},close(){}};conns.push(c);const d0=NX.drop;try{sendSnaps()}finally{conns=conns.filter(x=>x!==c)}return {sent:c.sent.length,drop:NX.drop-d0}},
+  drawProbe:()=>{const sv=net.role;net.role='host';const p=RP.find(q=>!q.dead);if(p)p.rescue=1.2;
+    try{nxDraw();return {ok:1}}catch(e){return {ok:0,err:String(e)}}finally{if(p)p.rescue=0;net.role=sv}},
   rejoin:(pid,sid)=>{const c={open:true,metadata:null,sent:[],send(o){this.sent.push(o)},on(){},close(){}};nxHostRejoin(c,{t:'rejoin',pid,sid});return {pid:c.pid,sent:c.sent}}};
 
 })();
