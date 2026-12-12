@@ -3872,7 +3872,7 @@ window.__heroesRaid={
 const NXG=18;                       // 끊김 유예(초)
 const NXT=20000;                    // 방 생성·참가 타임아웃(ms)
 const NXQ=[{k:'come',t:'모여!',c:'#4df3ff'},{k:'danger',t:'위험!',c:'#ff4d6d'},{k:'boss',t:'보스!',c:'#ffd84d'},{k:'thanks',t:'고마워!',c:'#7dff6b'}];
-const NX={rtt:0,rttAt:0,worst:0,bad:0,ready:false,re:0,reT:0,reN:0,reLast:0,reIv:0,rePeer:null,reConn:null,sid:'',qp:[],res:null,toastT:0,joined:0,prevState:'',uiOn:-1,drop:0,skip:0,txtW:{},netTxt:'',netW:0};
+const NX={rtt:0,rttAt:0,worst:0,bad:0,ready:false,re:0,reT:0,reN:0,reLast:0,reIv:0,rePeer:null,reConn:null,sid:'',qp:[],qpNext:0,res:null,toastT:0,joined:0,prevState:'',uiOn:-1,drop:0,skip:0,txtW:{},netKey:'',netW:0,netAt:0};
 const NXC={e:220,b:450,p:200,g:260};  // v18.1: 스냅샷 상한 대폭 축소(모바일 GC·대역폭 렉 방지)
 try{NX.sid=sessionStorage.getItem('nxSid')||'';if(!NX.sid){NX.sid=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);sessionStorage.setItem('nxSid',NX.sid)}}catch(e){NX.sid='x'+(Math.random()*1e9|0)}
 function nxPlain(s){return String(s==null?'':s).replace(/[<>&"']/g,'').slice(0,10)}
@@ -3906,11 +3906,16 @@ function nxQp(k){if(!R)return;const D=NXQ.find(q=>q.k===k);if(!D)return;
   const me=RP.find(p=>p.id===myId)||RP.find(p=>!p.dead)||RP[0];if(!me)return;
   const m={t:'qp',k,id:me.id,x:Math.round(me.x),y:Math.round(me.y),n:me.name};
   nxQpShow(k,m.x,m.y,me.name);bcast(m)}
-function nxQpShow(k,x,y,n){NX.qp.push({k,x:+x||0,y:+y||0,n:String(n||'?').slice(0,10),t:performance.now()});if(NX.qp.length>24)NX.qp.shift()}
+function nxQpShow(k,x,y,n){const t=performance.now();NX.qp.push({k,x:+x||0,y:+y||0,n:String(n||'?').slice(0,10),t});
+  if(NX.qp.length>24)NX.qp.shift();
+  if(!NX.qpNext||t+2400<NX.qpNext)NX.qpNext=t+2400}   // 다음 만료 시각만 갱신
 function nxQpDraw(){if(!NX.qp.length)return;                       // v18.1: 핑이 없으면 즉시 반환(매 프레임 filter 할당 제거)
-  const now=performance.now();let live=0;
-  for(let i=0;i<NX.qp.length;i++){const q=NX.qp[i];if(now-q.t<2400)NX.qp[live++]=q}   // 만료 항목만 제자리 정리
-  NX.qp.length=live;if(!live)return;
+  const now=performance.now();
+  if(now>=NX.qpNext){                                             // 만료 시각이 왔을 때만 스캔·제자리 정리
+    let live=0,next=0;
+    for(let i=0;i<NX.qp.length;i++){const q=NX.qp[i];if(now-q.t<2400){NX.qp[live++]=q;if(!next||q.t+2400<next)next=q.t+2400}}
+    NX.qp.length=live;NX.qpNext=live?next:0;if(!live)return}
+  const live=NX.qp.length;
   ctx.font='900 13px '+FONT;
   for(const D of NXQ)if(NX.txtW[D.k]==null)NX.txtW[D.k]=ctx.measureText(D.t).width;   // 라벨 폭은 최초 1회만 측정
   for(let i=0;i<live;i++){const q=NX.qp[i],D=NXQ.find(o=>o.k===q.k)||NXQ[0],age=(now-q.t)/1000,k=Math.min(1,age/0.55),al=Math.max(0,1-age/2.4);
@@ -4125,8 +4130,12 @@ function nxDraw(){if(!R)return;
   const y0=Math.max(104,(window.__slotB||96)+18);const bw=Math.min(124,W*0.34),bh=11;
   ctx.save();ctx.textBaseline='middle';ctx.textAlign='left';
   ctx.font='900 10.5px '+FONT;
-  const net_txt=NX.rtt>0?('📶 '+Math.round(NX.rtt)+'ms'+(NX.bad?' · 저신호':'')+(net.role==='host'?' · HOST':' · GUEST')):'📶 측정 중…';
-  if(net_txt!==NX.netTxt){NX.netTxt=net_txt;NX.netW=ctx.measureText(net_txt).width+14}   // v18.1: 문구 바뀔 때만 측정
+  const key=Math.round(NX.rtt)+'|'+NX.bad+'|'+net.role,now2=performance.now();
+  if(key!==NX.netKey||now2-NX.netAt>400){                         // v18.1: 0.4초 스로틀 — 매 프레임 문자열·measureText 제거
+    NX.netKey=key;NX.netAt=now2;
+    NX.netTxt=NX.rtt>0?('📶 '+Math.round(NX.rtt)+'ms'+(NX.bad?' · 저신호':'')+(net.role==='host'?' · HOST':' · GUEST')):'📶 측정 중…';
+    NX.netW=ctx.measureText(NX.netTxt).width+14}
+  const net_txt=NX.netTxt;
   ctx.fillStyle='rgba(6,5,18,.62)';ctx.fillRect(10,y0-13,NX.netW,18);
   ctx.fillStyle=NX.bad?'#ffd84d':(NX.rtt>=90?'#9fe8ff':'#7dffb0');ctx.fillText(net_txt,17,y0-3.5);
   let yy=y0+12;
@@ -4142,8 +4151,8 @@ function nxDraw(){if(!R)return;
     yy+=bh+3;if(yy>H*0.52)break}
   ctx.restore()}
 // ---------- 상태 초기화 ----------
-function nxReset(){NX.qp=[];NX.res=null;NX.ready=false;NX.uiOn=-1;window.__nxTrack=0;try{nxUi()}catch(e){}}
-function nxLobbyReset(){NX.res=null;NX.qp=[];NX.uiOn=-1;window.__nxTrack=0}
+function nxReset(){NX.qp=[];NX.qpNext=0;NX.res=null;NX.ready=false;NX.uiOn=-1;window.__nxTrack=0;try{nxUi()}catch(e){}}
+function nxLobbyReset(){NX.res=null;NX.qp=[];NX.qpNext=0;NX.uiOn=-1;window.__nxTrack=0}
 function nxAutoJoin(){let c='';try{const sp=new URL(location.href).searchParams;c=sp.get('room')||sp.get('code')||''}catch(e){}
   c=String(c).toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4){NX.joined=0;return}
   if(NX.joined===c||net.role==='host'||net.role==='client')return;NX.joined=c;
