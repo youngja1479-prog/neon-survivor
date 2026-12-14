@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>네온 서바이벌 (NEON SURVIVAL) v18.1</title>
+<title>네온 서바이벌 (NEON SURVIVAL) v18.2</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#07060f;color:#fff;
@@ -247,7 +247,7 @@ h1{font-size:clamp(34px,6.4vw,62px);font-weight:900;letter-spacing:-.01em;line-h
 
 <div class="ov show" id="title">
   <h1>네온 서바이벌</h1>
-  <div class="sub">NEON SURVIVAL · v18.1</div>
+  <div class="sub">NEON SURVIVAL · v18.2</div>
   <div class="box">
     <div class="hrow"><span class="ic"></span><span><b>이동</b> — <b class="m">WASD</b> / 방향키 · 모바일은 화면을 드래그</span></div>
     <div class="hrow k"><span class="ic"></span><span>영웅 <b class="y">네온 생존자</b>·<b class="y">네온 일렉트릭</b>의 기본 무기는 자동으로 발사됩니다. 움직이며 피하는 데 집중하세요.</span></div>
@@ -401,6 +401,18 @@ h1{font-size:clamp(34px,6.4vw,62px);font-weight:900;letter-spacing:-.01em;line-h
     <button class="btn" id="contBtn">계속 도전하기 (무한 모드)</button>
     <button class="btn sec" id="vicTitleBtn">결과 저장하고 끝내기</button>
   </div>
+</div>
+
+<!-- v18.2 체험판(?trial=5m) 종료 안내 -->
+<div class="ov" id="trialOv">
+  <div class="big" style="color:#4df3ff;text-shadow:0 0 24px rgba(77,243,255,.55)">체험판 종료</div>
+  <div style="font-size:clamp(13px,2.2vw,16px);margin-bottom:10px;color:#d9ddff;font-weight:700" id="trialMsg">5분 체험판이 끝났습니다. 본편에서는 계속 이어서 플레이할 수 있어요.</div>
+  <div class="stats" id="trialOvStats"></div>
+  <div class="row" style="margin-top:16px">
+    <button class="btn" id="trialFullBtn">본편 플레이</button>
+    <button class="btn sec" id="trialAgainBtn">체험판 다시</button>
+  </div>
+  <div style="margin-top:10px;font-size:13px;color:#8fa0d0">본편: 무기·히어로·보스·협동 플레이 전체 공개</div>
 </div>
 
 <script>
@@ -1439,6 +1451,7 @@ function updateWeapons(dt){
 // ================== 업데이트 ==================
 function gameUpdate(dt){
   G.t+=dt;G.dropCd-=dt;tickXpDie(dt);rwTick();
+  if(window.__trialTick)__trialTick(); // v18.2 체험판 종료 판정
   if(window.__seTick)__seTick(dt); // v17 미션 임파서블(솔로)
   // 플레이어 이동
   let mx=0,my=0;
@@ -1875,12 +1888,17 @@ function drawHUD(){
   window.__lvR=hx-2+chipW;
   // ---- 타이머
   const _seL=(window.__seTimerLeft?__seTimerLeft():null);
-  const tm=(G.hm==='ta')?fmtTime(Math.max(0,G.hmLimit-G.t)):(_seL!=null?fmtTime(Math.max(0,Math.ceil(_seL))):fmtTime(G.t)),tfs=W<520?21:28;
+  const _trL=(window.__trialLeft?__trialLeft():null); // v18.2 체험판(?trial=5m) 남은 시간
+  const tm=(_trL!=null)?fmtTime(Math.max(0,Math.ceil(_trL))):(G.hm==='ta')?fmtTime(Math.max(0,G.hmLimit-G.t)):(_seL!=null?fmtTime(Math.max(0,Math.ceil(_seL))):fmtTime(G.t)),tfs=W<520?21:28;
   ctx.font=fnt(900,tfs);
   const tW=Math.max(ctx.measureText(tm).width,ctx.measureText('00:00').width);
   plate(W/2-tW/2-13,15,tW+26,tfs+13,11,'rgba(8,6,22,.55)');
-  ctx.textAlign='center';ctx.fillStyle=(G.hm==='ta')?((G.hmLimit-G.t<=30)?'#ff4d6d':'#fff27a'):(_seL!=null?(_seL<=15?'#ff5ab0':'#ffa8d2'):(G.t>=600?'#ffd84d':'#fff'));ctx.fillText(tm,W/2,15+(tfs+13)/2+1);
-  let beatY=62;
+  ctx.textAlign='center';ctx.fillStyle=(_trL!=null)?(_trL<=30?'#ff4d6d':'#4df3ff'):(G.hm==='ta')?((G.hmLimit-G.t<=30)?'#ff4d6d':'#fff27a'):(_seL!=null?(_seL<=15?'#ff5ab0':'#ffa8d2'):(G.t>=600?'#ffd84d':'#fff'));ctx.fillText(tm,W/2,15+(tfs+13)/2+1);
+  if(_trL!=null){ // 체험판 라벨
+    const _lb='체험판',_lf=fnt(900,10*S);ctx.font=_lf;const _lw=ctx.measureText(_lb).width;
+    plate(W/2-_lw/2-9,15+(tfs+13)+3,_lw+18,16,8,'rgba(77,243,255,.16)','rgba(77,243,255,.45)');
+    ctx.textAlign='center';ctx.fillStyle='#8ff6ff';ctx.fillText(_lb,W/2,15+(tfs+13)+11.5)}
+  let beatY=(_trL!=null)?76:62;
   if(isRandWep()&&G){const left=Math.max(0,(G.rwNext||RW_INT)-G.t);const cur=rwMainId();const nm=(cur&&WEAPONS[cur])?WEAPONS[cur].name:'무기';
     const lab=nm+' 교체 '+Math.ceil(left)+'초';ctx.font=fnt(800,11*S);const lw=ctx.measureText(lab).width;
     plate(W/2-lw/2-10,15+(tfs+13)+2,lw+20,18,8,'rgba(8,6,22,.62)','rgba(255,154,93,.4)');
@@ -6134,6 +6152,54 @@ window.heroOpenStory=heroOpenStory;
   try{localStorage.removeItem('nhStoryHero');localStorage.removeItem('nhCh1M2Clear')}catch(e){}
   const b=document.getElementById('storyBack');
   if(b)b.onclick=function(){try{window.heroOpenModes&&window.heroOpenModes()}catch(e){}};
+})();
+</script>
+
+<!-- ================== v18.2 체험판: ?trial=5m ================== -->
+<script>
+'use strict';
+/* 미니게임 모음집(/games/)의 「[보너스] 네온 서바이벌」 탭이 이 주소를 iframe 으로 띄운다.
+   ?trial=5m 이면 일반 모드(5분 보스)를 바로 시작하고, 상단에 체험판 카운트다운을 표시하며
+   제한 시간이 지나면 체험판 종료 안내와 본편 바로가기를 보여 준다. */
+(function(){
+  const m=/[?&]trial=(\d{1,2})m\b/.exec(location.search);
+  if(!m)return;
+  const MINS=Math.min(60,Math.max(1,parseInt(m[1],10)||5)),LIMIT=MINS*60;
+  let ended=false;
+  window.__trialLeft=function(){if(ended)return 0;return G?Math.max(0,LIMIT-G.t):LIMIT};
+  window.__trialTick=function(){
+    if(ended||state!=='play'||!G)return;
+    if(G.t>=LIMIT)endTrial();
+  };
+  function endTrial(){
+    if(ended)return;ended=true;
+    state='trialend';
+    const pb=document.getElementById('pbtn');if(pb)pb.style.display='none';
+    try{for(const k in keys)keys[k]=false}catch(e){}
+    try{if(joy)joy=null}catch(e){}
+    const s=document.getElementById('trialOvStats');
+    if(s)s.innerHTML='생존 시간: <span>'+fmtTime(LIMIT)+'</span><br>처치 수: <span>'+((G&&G.kills)|0)+'</span> · 도달 레벨: <span>'+((G&&G.level)||1)+'</span>';
+    const o=document.getElementById('trialOv');if(o)o.classList.add('show');
+    try{S.level()}catch(e){}
+  }
+  window.__trialEnd=endTrial;
+  function beginFresh(){
+    ended=false;
+    const o=document.getElementById('trialOv');if(o)o.classList.remove('show');
+    try{if(window.HX){HX.mode='solo';HX.nextMode=null;HX.coopMode='endless'}}catch(e){}
+    if(typeof window.heroSoloStart==='function')window.heroSoloStart();
+    setTimeout(function(){try{showBanner('체험판 '+fmtTime(LIMIT)+' · 일반 모드','#4df3ff')}catch(e){}},1000);
+  }
+  const full=document.getElementById('trialFullBtn'),again=document.getElementById('trialAgainBtn');
+  if(full)full.onclick=function(){ // 본편(체험 제한 없음)으로 이동
+    try{location.href=location.pathname}catch(e){location.reload()}
+  };
+  if(again)again.onclick=function(){try{beginFresh()}catch(e){}};
+  function boot(){
+    try{beginFresh()}catch(e){console.error('[trial]',e)}
+  }
+  if(document.readyState==='complete')setTimeout(boot,0);
+  else window.addEventListener('load',function(){setTimeout(boot,0)});
 })();
 </script>
 </body>
