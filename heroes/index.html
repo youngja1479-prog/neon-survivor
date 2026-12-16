@@ -992,7 +992,7 @@ function newGame(){
      beatPh:0,beatFlash:0,combo:0,bestCombo:0,loops:0,perfects:0,loopKills:0,trail:[],loopFx:[],calls:[],
      ev:null,evs:EVSCHED.map(o=>({t:o.t,k:o.k,done:false})),nextEvEndless:760,evToggle:false,strikes:[],
      hole:null,rainZones:[],rainDrops:[],elite:null,evBag:[],evLast:'',
-     tip:null,tipQ:[],tipFlags:{},guide:0,rrUsed:false,gravs:[],fuses:[],hxDebut:null};
+     tip:null,tipQ:[],tipFlags:{},guide:0,rrUsed:false,gravs:[],fuses:[]};
   let sw=isAllowedWeapon(startWeapon)?startWeapon:(gameMode==='warrior'?'orbit':'bolt');
   const hp0=isHard()?80:100;
   P={x:0,y:0,r:14,hp:hp0,maxHp:hp0,baseSpd:isHard()?198:210,inv:0,fx:1,fy:0,weapons:{[sw]:1},passives:{},wOrder:[sw],pOrder:[],hurtT:0,moving:false,walk:0,down:false,revT:0,dead:false};
@@ -1064,7 +1064,7 @@ function spawnEnemy(type,x,y){
     if(st>=2){e.hp*=1.3;e.maxHp*=1.3;e.dmg*=1.2;e.spd*=1.15}e.spd*=1.1}}
   if(soloEasy()){e.hp*=0.8;e.maxHp*=0.8;e.dmg*=0.8} // v65/66 솔로 일반·하드·전사 난이도 완화
   if(isTower()&&state!=='raid'){e.hp*=1.25;e.maxHp*=1.25;e.dmg*=1.2} // v101 솔로 TD 강화
-  if(isTower())e.aim=tdPickAim(type);enemies.push(e);hxDebut(type);return e;
+  if(isTower())e.aim=tdPickAim(type);enemies.push(e);return e;
 }
 let NOSP=[];function noSpAt(x,y){NOSP=NOSP.filter(z=>z.g===G&&G.t<z.until);for(const z of NOSP)if((x-z.x)**2+(y-z.y)**2<z.r*z.r)return true;return false}
 // v135 스폰 겹침 수정: 기준 대상(플레이어·타워·레이드 전원)과의 거리를 확인하고, 벽에 눌려도 안전거리를 지킨다
@@ -1499,9 +1499,6 @@ function hxEnemyMove(e,dx,dy,d,dt,es){
     if(d<HXB_TRIG){e.fz=HXB_FUSE;return {x:0,y:0}}
     return {x:dx*es*1.04,y:dy*es*1.04}}
   return null}
-const HX_DEBUT={hxblink:['⚠ 블링커 출현! 예고 뒤 순간이동 돌진','#c96bff'],hxsplit:['⚠ 스플리터 출현! 처치하면 3마리로 분열','#2ff5c8'],hxbomb:['⚠ 네온 밤 출현! 폭발 전에 벗어나','#ff7a2b']};
-function hxDebut(type){const dsc=HX_DEBUT[type];if(!dsc||!G)return;if(!G.hxDebut)G.hxDebut={};if(G.hxDebut[type])return;G.hxDebut[type]=1;
-  if(G.t<3)return;showBanner(dsc[0],dsc[1]);if(S.level)S.level()}
 
 // ================== 무기 ==================
 function nearestN(x,y,n,maxD){const res=[],ds=[];const md=maxD*maxD;
